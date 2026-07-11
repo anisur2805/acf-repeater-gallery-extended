@@ -217,8 +217,10 @@ final class RepeaterField extends \acf_field {
         }
 
         $key_to_name = [];
+        $valid_names = [];
         foreach ( $sub_fields as $sub_field ) {
             $key_to_name[ $sub_field['key'] ] = $sub_field['name'];
+            $valid_names[ $sub_field['name'] ] = true;
         }
 
         $rows = [];
@@ -227,11 +229,14 @@ final class RepeaterField extends \acf_field {
                 continue;
             }
 
+            // Rows may arrive keyed by subfield key (admin POST) or by
+            // subfield name (programmatic update_field / acf_update_value).
             $normalized = [];
             foreach ( $row as $sub_key => $sub_value ) {
-                $name = $key_to_name[ $sub_key ] ?? null;
-                if ( null !== $name ) {
-                    $normalized[ $name ] = $sub_value;
+                if ( isset( $key_to_name[ $sub_key ] ) ) {
+                    $normalized[ $key_to_name[ $sub_key ] ] = $sub_value;
+                } elseif ( isset( $valid_names[ $sub_key ] ) ) {
+                    $normalized[ $sub_key ] = $sub_value;
                 }
             }
 

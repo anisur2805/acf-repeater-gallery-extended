@@ -65,6 +65,28 @@ if ( ! function_exists( 'acf_validate_value' ) ) {
     function acf_validate_value( $value, array $field, string $input ) {}
 }
 
+if ( ! function_exists( 'acf_get_field_type' ) ) {
+    /**
+     * @param string $name
+     * @return acf_field|null
+     */
+    function acf_get_field_type( string $name ): ?acf_field {
+        return null;
+    }
+}
+
+if ( ! function_exists( 'acf_format_value' ) ) {
+    /**
+     * @param mixed                $value
+     * @param int|string           $post_id
+     * @param array<string, mixed> $field
+     * @return mixed
+     */
+    function acf_format_value( $value, $post_id, array $field ): mixed {
+        return $value;
+    }
+}
+
 if ( ! defined( 'ACF_VERSION' ) ) {
     define( 'ACF_VERSION', '6.0' );
 }

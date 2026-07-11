@@ -1,6 +1,6 @@
 {
     "name": "acf-repeater-gallery-extended",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "description": "Adds Repeater and Gallery field types to ACF free, plus power-user enhancements.",
     "private": true,
     "scripts": {

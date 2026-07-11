@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1 — v0.1 correctness fixes
+
+- Repeater save/load: accept rows keyed by subfield **name** (programmatic `update_field`/`acf_update_value`) as well as by subfield **key** (admin POST). Name-keyed rows were previously dropped, wiping subfield values on save.
+- Repeater: route each subfield value through its own field type on save (per-type sanitize/normalize) and add `format_value` so `have_rows()`/`get_sub_field()` return formatted values.
+- Gallery load: return an item for every stored attachment, falling back to the plain URL when a full-size image src is unavailable, instead of silently dropping non-image attachments.
+- Persist the `arge_version` option on activation so uninstall removes a real plugin option (FR-CORE-4).
+- Ship `languages/acf-repeater-gallery-extended.pot`; commit `package-lock.json` so `npm ci` works in CI.
+
 ## 0.1.0 — Foundation + Repeater Core
 
 - Bootstrap plugin with ACF ≥ 6.0 guard, admin notice, and lifecycle hooks.

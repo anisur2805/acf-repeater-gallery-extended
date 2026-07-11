@@ -99,7 +99,7 @@ final class Assets {
 		if ( ! empty( $localize ) ) {
 			wp_localize_script(
                 $handle,
-                $this->camelize( $handle ) . 'Admin',
+                $this->camelize( $handle ),
                 [
 					'strings' => $localize,
 				] 

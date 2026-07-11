@@ -126,9 +126,39 @@ final class GalleryField extends \acf_field {
 	}
 
 	public function load_value( $value, $post_id, array $field ): mixed {
+		// Always return the raw, ordered list of attachment IDs. The
+		// return-format shaping happens in format_value so the admin
+		// render_field (which needs IDs) and get_field (which needs the
+		// configured format) share one stored representation.
+		if ( is_string( $value ) ) {
+			$value = '' === $value ? [] : explode( ',', $value );
+		}
+
+		if ( ! is_array( $value ) ) {
+			return [];
+		}
+
+		return array_values(
+			array_map(
+				'intval',
+				array_filter(
+					$value,
+					static function ( $id ) {
+						return '' !== $id && null !== $id;
+					}
+				)
+			)
+		);
+	}
+
+	public function format_value( $value, $post_id, array $field ): mixed {
 		$ids = is_array( $value ) ? array_map( 'intval', $value ) : [];
+		if ( empty( $ids ) ) {
+			return [];
+		}
 
 		$return_format = $field['return_format'] ?? 'array';
+
 		if ( 'id' === $return_format ) {
 			return $ids;
 		}
@@ -139,9 +169,8 @@ final class GalleryField extends \acf_field {
 
 		$images = [];
 		foreach ( $ids as $id ) {
-			// Return an item for every stored attachment (FR-GAL-1/2). Only
-			// skip IDs whose attachment no longer exists; fall back to the
-			// plain URL when a full-size image src is unavailable.
+			// Skip only IDs whose attachment no longer exists; fall back to
+			// the plain URL when a full-size image src is unavailable.
 			if ( ! get_post( $id ) ) {
 				continue;
 			}

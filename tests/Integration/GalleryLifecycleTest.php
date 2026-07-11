@@ -31,12 +31,16 @@ class GalleryLifecycleTest extends \WP_UnitTestCase {
 
 		acf_update_value( $attachment_ids, $post_id, $field );
 
+		// Raw load is the ordered list of attachment IDs (FR-GAL-2).
 		$loaded = acf_get_value( $post_id, $field );
+		$this->assertSame( $attachment_ids, $loaded );
 
-		$this->assertIsArray( $loaded );
-		$this->assertCount( 2, $loaded );
-		$this->assertSame( $attachment_ids[0], $loaded[0]['id'] );
-		$this->assertSame( $attachment_ids[1], $loaded[1]['id'] );
+		// Formatted value shapes to the configured return format (FR-GAL-1).
+		$formatted = acf_format_value( $loaded, $post_id, $field );
+		$this->assertIsArray( $formatted );
+		$this->assertCount( 2, $formatted );
+		$this->assertSame( $attachment_ids[0], $formatted[0]['id'] );
+		$this->assertSame( $attachment_ids[1], $formatted[1]['id'] );
 	}
 
 	public function test_fr_gal_1_return_format_url(): void {
@@ -48,11 +52,12 @@ class GalleryLifecycleTest extends \WP_UnitTestCase {
 
 		acf_update_value( [ $attachment_id ], $post_id, $field );
 
-		$loaded = acf_get_value( $post_id, $field );
+		$loaded    = acf_get_value( $post_id, $field );
+		$formatted = acf_format_value( $loaded, $post_id, $field );
 
-		$this->assertIsArray( $loaded );
-		$this->assertCount( 1, $loaded );
-		$this->assertStringContainsString( 'http', $loaded[0] );
+		$this->assertIsArray( $formatted );
+		$this->assertCount( 1, $formatted );
+		$this->assertStringContainsString( 'http', $formatted[0] );
 	}
 
 	public function test_fr_gal_3_validation_rejects_below_min(): void {

@@ -1,0 +1,65 @@
+.arge-repeater {
+	border: 1px solid #c3c4c7;
+	background: #fff;
+
+	&__rows {
+		padding: 8px;
+	}
+
+	&__row {
+		display: flex;
+		align-items: flex-start;
+		gap: 8px;
+		padding: 8px;
+		border: 1px solid #dcdcde;
+		margin-bottom: 8px;
+		background: #f6f7f7;
+
+		&--dragging {
+			opacity: 0.5;
+		}
+
+		&:last-child {
+			margin-bottom: 0;
+		}
+	}
+
+	&__row-handle {
+		width: 24px;
+		height: 24px;
+		cursor: grab;
+		background: #c3c4c7;
+		border-radius: 2px;
+		flex-shrink: 0;
+
+		&:hover {
+			background: #a7aaad;
+		}
+
+		&:active {
+			cursor: grabbing;
+		}
+	}
+
+	&__row-content {
+		flex: 1;
+	}
+
+	&__row-actions {
+		display: flex;
+		gap: 4px;
+		flex-shrink: 0;
+	}
+
+	&__toolbar {
+		padding: 8px;
+		border-top: 1px solid #c3c4c7;
+		background: #f6f7f7;
+	}
+
+	&--table &__row-content {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+		gap: 12px;
+	}
+}

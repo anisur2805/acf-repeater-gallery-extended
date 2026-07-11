@@ -1,0 +1,13 @@
+{
+    "core": "WordPress/WordPress",
+    "plugins": [
+        ".",
+        "https://downloads.wordpress.org/plugin/advanced-custom-fields.latest-stable.zip"
+    ],
+    "themes": [],
+    "port": 8888,
+    "testsPort": 8889,
+    "config": {
+        "WP_DEBUG": true
+    }
+}

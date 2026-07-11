@@ -1,0 +1,46 @@
+{
+    "name": "anisurrahman/acf-repeater-gallery-extended",
+    "description": "Adds Repeater and Gallery field types to ACF free, plus power-user enhancements.",
+    "type": "wordpress-plugin",
+    "license": "GPL-2.0-or-later",
+    "authors": [
+        {
+            "name": "Anisur Rahman"
+        }
+    ],
+    "require": {
+        "php": ">=8.1"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^10.0",
+        "brain/monkey": "^2.6",
+        "mockery/mockery": "^1.6",
+        "squizlabs/php_codesniffer": "^3.7",
+        "wp-coding-standards/wpcs": "^3.0",
+        "phpstan/phpstan": "^1.10",
+        "szepeviktor/phpstan-wordpress": "^1.3"
+    },
+    "autoload": {
+        "psr-4": {
+            "ARGE\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "ARGE\\Tests\\Unit\\": "tests/Unit/",
+            "ARGE\\Tests\\Integration\\": "tests/Integration/"
+        }
+    },
+    "scripts": {
+        "test:unit": "phpunit -c phpunit.xml --no-coverage",
+        "test:integration": "phpunit -c phpunit-integration.xml",
+        "lint:php": "phpcs",
+        "static:php": "phpstan analyse --memory-limit=1G",
+        "fix:php": "phpcbf"
+    },
+    "config": {
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true
+        }
+    }
+}

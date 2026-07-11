@@ -1,0 +1,50 @@
+.arge-gallery {
+	border: 1px solid #c3c4c7;
+	background: #fff;
+	padding: 8px;
+
+	&__preview {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		margin-bottom: 8px;
+		min-height: 80px;
+	}
+
+	&__item {
+		position: relative;
+		width: 80px;
+		height: 80px;
+		border: 1px solid #dcdcde;
+		cursor: grab;
+
+		&--dragging {
+			opacity: 0.5;
+		}
+	}
+
+	&__thumb {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	&__remove {
+		position: absolute;
+		top: 0;
+		right: 0;
+		width: 20px;
+		height: 20px;
+		padding: 0;
+		line-height: 20px;
+		background: #d63638;
+		color: #fff;
+		border: none;
+		cursor: pointer;
+	}
+
+	&__toolbar {
+		display: flex;
+		gap: 8px;
+	}
+}

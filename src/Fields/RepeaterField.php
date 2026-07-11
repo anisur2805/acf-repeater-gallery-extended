@@ -28,8 +28,11 @@ final class RepeaterField extends \acf_field {
     }
 
     public function render_field_settings( array $field ): void {
-        // Subfields section
-        $subfields_json = $field['editor_subfields'] ?? '[]';
+        // Subfields section — read from dedicated option (not field config).
+        $field_key    = $field['key'] ?? '';
+        $option_key   = 'arge_repeater_subfields_' . $field_key;
+        $defs_current = get_option( $option_key, [] );
+        $subfields_json = is_array( $defs_current ) ? wp_json_encode( $defs_current ) : '[]';
         ?>
         <style>
             .arge-subfield-list__items{list-style:none;margin:0 0 10px;padding:0}
@@ -461,13 +464,28 @@ final class RepeaterField extends \acf_field {
      * @param array<int, array<string, mixed>> $existing   Already-loaded sub_fields (from database).
      * @return array<int, array<string, mixed>>
      */
+    /**
+     * Parse editor_subfields JSON and return sub_fields array for render_field.
+     * Reads from a dedicated option keyed by field key, not from the field
+     * config itself (ACF's save handler doesn't persist custom field settings
+     * through its data pipeline reliably).
+     *
+     * @param array<string, mixed> $field       Repeater field config.
+     * @param array<int, array<string, mixed>> $existing   Already-loaded sub_fields (from database).
+     * @return array<int, array<string, mixed>>
+     */
     private function ensure_sub_fields( array $field, array $existing ): array {
         if ( ! empty( $existing ) ) {
             return $existing;
         }
 
-        $json = $field['editor_subfields'] ?? '[]';
-        $defs = json_decode( $json, true );
+        $field_key = $field['key'] ?? '';
+        if ( '' === $field_key ) {
+            return [];
+        }
+
+        $option_key = 'arge_repeater_subfields_' . $field_key;
+        $defs       = get_option( $option_key, [] );
         if ( ! is_array( $defs ) || empty( $defs ) ) {
             return [];
         }
@@ -477,24 +495,22 @@ final class RepeaterField extends \acf_field {
             $name  = $def['name'] ?? '';
             $label = $def['label'] ?? $name;
             $type  = $def['type'] ?? 'text';
-            $key   = $def['key'] ?? 'field_' . md5( $field['key'] . $name );
+            $key   = $def['key'] ?? 'field_' . md5( $field_key . $name );
 
             if ( '' === $name ) {
                 continue;
             }
 
-            $sub = [
-                'key'         => $key,
-                'name'        => $name,
-                'label'       => $label,
-                'type'        => $type,
-                'parent'      => $field['key'],
-                'prefix'      => $field['prefix'] ?? '',
-                'value'       => null,
-                'menu_order'  => count( $result ),
+            $result[] = [
+                'key'        => $key,
+                'name'       => $name,
+                'label'      => $label,
+                'type'       => $type,
+                'parent'     => $field_key,
+                'prefix'     => $field['prefix'] ?? '',
+                'value'      => null,
+                'menu_order' => count( $result ),
             ];
-
-            $result[] = $sub;
         }
 
         return $result;

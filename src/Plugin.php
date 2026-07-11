@@ -7,6 +7,7 @@ namespace ARGE;
 use ARGE\Admin\Assets;
 use ARGE\Fields\GalleryField;
 use ARGE\Fields\RepeaterField;
+use ARGE\Frontend\Shortcode;
 
 /**
  * Main plugin class.
@@ -27,6 +28,8 @@ final class Plugin {
 
     public function init(): void {
         add_action( 'acf/include_field_types', [ $this, 'register_field_types' ] );
+
+        ( new Shortcode() )->register();
 
         if ( is_admin() ) {
             ( new Assets() )->init();

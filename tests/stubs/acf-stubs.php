@@ -87,6 +87,18 @@ if ( ! function_exists( 'acf_format_value' ) ) {
     }
 }
 
+if ( ! function_exists( 'get_field' ) ) {
+    /**
+     * @param string               $selector
+     * @param int|string           $post_id
+     * @param bool                 $format_value
+     * @return mixed
+     */
+    function get_field( string $selector, $post_id = false, bool $format_value = true ): mixed {
+        return null;
+    }
+}
+
 if ( ! defined( 'ACF_VERSION' ) ) {
     define( 'ACF_VERSION', '6.0' );
 }

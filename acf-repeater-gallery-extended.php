@@ -45,6 +45,30 @@ if ( file_exists( ARGE_PLUGIN_DIR . 'vendor/autoload.php' ) ) {
 }
 
 /**
+ * Template tag: render a gallery field to escaped HTML.
+ *
+ * @param string               $field_name Gallery field name.
+ * @param array<string, mixed> $args       columns, lightbox, size, link_size, post_id.
+ * @return string HTML, or '' when empty/missing.
+ */
+function arge_render_gallery( string $field_name, array $args = [] ): string {
+    $post_id = isset( $args['post_id'] ) && '' !== (string) $args['post_id']
+        ? (int) $args['post_id']
+        : (int) get_the_ID();
+
+    if ( $post_id <= 0 || ! function_exists( 'get_field' ) ) {
+        return '';
+    }
+
+    $ids = get_field( $field_name, $post_id, false );
+    if ( ! is_array( $ids ) ) {
+        return '';
+    }
+
+    return \ARGE\Gallery\GalleryRenderer::render( $ids, $args );
+}
+
+/**
  * Check whether ACF (free) >= 6.0 is active.
  *
  * @return bool

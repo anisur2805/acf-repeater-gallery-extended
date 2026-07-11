@@ -23,10 +23,114 @@ final class RepeaterField extends \acf_field {
             'button_label'  => __( 'Add Row', 'acf-repeater-gallery-extended' ),
             'sub_fields'    => [],
             'collapsed'     => '',
+            'editor_subfields' => '[]',
         ];
     }
 
     public function render_field_settings( array $field ): void {
+        // Subfields section
+        $subfields_json = $field['editor_subfields'] ?? '[]';
+        ?>
+        <style>
+            .arge-subfield-list__items{list-style:none;margin:0 0 10px;padding:0}
+            .arge-subfield-list__items li{background:#f9f9f9;border:1px solid #ddd;border-radius:3px;padding:6px 10px;margin-bottom:4px;display:flex;align-items:center;gap:12px;font-size:13px}
+            .arge-subfield-list__items li code{background:#e8e8e8;padding:1px 5px;border-radius:2px;font-size:12px}
+            .arge-subfield-list__items li em{color:#666;font-style:normal}
+            .arge-subfield-list__items li .arge-subfield-remove{margin-left:auto;color:#a00;border-color:#a00;min-width:28px;padding:2px 6px}
+            .arge-subfield-list__add{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+            .arge-subfield-list__add input,.arge-subfield-list__add select{min-width:120px}
+        </style>
+        <tr class="acf-field acf-field-setting-sub_fields">
+            <td class="acf-label">
+                <label><?php esc_html_e( 'Sub Fields', 'acf-repeater-gallery-extended' ); ?></label>
+                <p class="description"><?php esc_html_e( 'Add fields inside this repeater.', 'acf-repeater-gallery-extended' ); ?></p>
+            </td>
+            <td>
+                <div class="arge-subfield-list" data-field-key="<?php echo esc_attr( $field['key'] ); ?>">
+                    <ul class="arge-subfield-list__items"></ul>
+                    <div class="arge-subfield-list__add">
+                        <input type="text" class="arge-subfield-name-input" placeholder="<?php esc_attr_e( 'Field Name', 'acf-repeater-gallery-extended' ); ?>" />
+                        <input type="text" class="arge-subfield-label-input" placeholder="<?php esc_attr_e( 'Field Label', 'acf-repeater-gallery-extended' ); ?>" />
+                        <select class="arge-subfield-type-select">
+                            <?php
+                            $types = [
+                                'text'    => 'Text',
+                                'textarea' => 'Textarea',
+                                'number'  => 'Number',
+                                'email'   => 'Email',
+                                'url'     => 'URL',
+                                'wysiwyg' => 'WYSIWYG',
+                                'image'   => 'Image',
+                                'file'    => 'File',
+                                'select'  => 'Select',
+                                'checkbox' => 'Checkbox',
+                                'radio'   => 'Radio',
+                                'true_false' => 'True / False',
+                                'date_picker' => 'Date Picker',
+                                'color_picker' => 'Color Picker',
+                                'gallery' => 'Gallery',
+                                'repeater' => 'Repeater',
+                            ];
+                            foreach ( $types as $type_value => $type_label ) :
+                                ?>
+                                <option value="<?php echo esc_attr( $type_value ); ?>"><?php echo esc_html( $type_label ); ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <button type="button" class="button button-primary arge-subfield-add"><?php esc_html_e( 'Add Sub Field', 'acf-repeater-gallery-extended' ); ?></button>
+                    </div>
+                </div>
+                <textarea name="acf_fields[<?php echo esc_attr( $field['key'] ); ?>][editor_subfields]"
+                            class="arge-subfield-json"
+                            style="display:none"><?php echo esc_textarea( $subfields_json ); ?></textarea>
+                <script>
+                (function(){
+                    var container = document.querySelector('.arge-subfield-list[data-field-key="<?php echo esc_js( $field['key'] ); ?>"]');
+                    if(!container) return;
+                    var textarea = container.closest('td').querySelector('.arge-subfield-json');
+                    var items = container.querySelector('.arge-subfield-list__items');
+                    var defs = [];
+                    try { defs = JSON.parse(textarea.value || '[]'); } catch(e){ defs = []; }
+
+                    function render(){
+                        items.innerHTML = '';
+                        defs.forEach(function(d, i){
+                            var li = document.createElement('li');
+                            li.className = 'arge-subfield-item';
+                            li.innerHTML = '<strong>'+d.label+'</strong> <code>'+d.name+'</code> <em>('+d.type+')</em> <button type="button" class="button arge-subfield-remove" data-index="'+i+'">✕</button>';
+                            items.appendChild(li);
+                        });
+                        textarea.value = JSON.stringify(defs);
+                    }
+
+                    container.querySelector('.arge-subfield-add').addEventListener('click', function(){
+                        var nameInput = container.querySelector('.arge-subfield-name-input');
+                        var labelInput = container.querySelector('.arge-subfield-label-input');
+                        var typeSelect = container.querySelector('.arge-subfield-type-select');
+                        var name = nameInput.value.trim().replace(/[^a-z0-9_]/gi,'_').replace(/^(\d)/,'_$1');
+                        var label = labelInput.value.trim() || name;
+                        var type = typeSelect.value;
+                        if(!name){ nameInput.focus(); return; }
+                        if(defs.some(function(d){ return d.name === name; })){ nameInput.value=''; nameInput.focus(); return; }
+                        defs.push({name:name, label:label, type:type, key:'field_'+Date.now()+Math.random().toString(36).substr(2,4)});
+                        nameInput.value = '';
+                        labelInput.value = '';
+                        render();
+                    });
+
+                    container.querySelector('.arge-subfield-list__items').addEventListener('click', function(e){
+                        var btn = e.target.closest('.arge-subfield-remove');
+                        if(!btn) return;
+                        defs.splice(parseInt(btn.dataset.index,10),1);
+                        render();
+                    });
+
+                    render();
+                })();
+                </script>
+            </td>
+        </tr>
+        <?php
+
         acf_render_field_wrap(
             [
                 'label'        => __( 'Minimum Rows', 'acf-repeater-gallery-extended' ),
@@ -85,6 +189,8 @@ final class RepeaterField extends \acf_field {
     public function render_field( array $field ): void {
         $rows      = is_array( $field['value'] ) ? $field['value'] : [];
         $sub_fields = ! empty( $field['sub_fields'] ) ? $field['sub_fields'] : [];
+        // Merge in subfields defined via the field group settings editor.
+        $sub_fields = $this->ensure_sub_fields( $field, $sub_fields );
         $button_label = ! empty( $field['button_label'] ) ? $field['button_label'] : __( 'Add Row', 'acf-repeater-gallery-extended' );
 
         $wrapper_class = 'arge-repeater arge-repeater--' . esc_attr( $field['layout'] ?? 'table' );
@@ -345,5 +451,52 @@ final class RepeaterField extends \acf_field {
 
     public function input_admin_enqueue_scripts(): void {
         // Assets are enqueued centrally by ARGE\Admin\Assets.
+    }
+
+    /**
+     * Parse editor_subfields JSON and return sub_fields array for render_field.
+     * Registers each with ACF so it renders and saves correctly.
+     *
+     * @param array<string, mixed> $field       Repeater field config.
+     * @param array<int, array<string, mixed>> $existing   Already-loaded sub_fields (from database).
+     * @return array<int, array<string, mixed>>
+     */
+    private function ensure_sub_fields( array $field, array $existing ): array {
+        if ( ! empty( $existing ) ) {
+            return $existing;
+        }
+
+        $json = $field['editor_subfields'] ?? '[]';
+        $defs = json_decode( $json, true );
+        if ( ! is_array( $defs ) || empty( $defs ) ) {
+            return [];
+        }
+
+        $result = [];
+        foreach ( $defs as $def ) {
+            $name  = $def['name'] ?? '';
+            $label = $def['label'] ?? $name;
+            $type  = $def['type'] ?? 'text';
+            $key   = $def['key'] ?? 'field_' . md5( $field['key'] . $name );
+
+            if ( '' === $name ) {
+                continue;
+            }
+
+            $sub = [
+                'key'         => $key,
+                'name'        => $name,
+                'label'       => $label,
+                'type'        => $type,
+                'parent'      => $field['key'],
+                'prefix'      => $field['prefix'] ?? '',
+                'value'       => null,
+                'menu_order'  => count( $result ),
+            ];
+
+            $result[] = $sub;
+        }
+
+        return $result;
     }
 }

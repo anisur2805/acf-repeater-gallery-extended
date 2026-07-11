@@ -191,6 +191,11 @@ final class RepeaterField extends \acf_field {
         // Map posted subfield keys to subfield names for storage.
         $rows = $this->normalize_posted_rows( $value, $sub_fields );
 
+        // Normalize/sanitize each subfield value through its own field type
+        // before storage, so values are stored per ACF semantics (FR-SEC-1)
+        // rather than persisted raw.
+        $rows = $this->sanitize_rows( $rows, $post_id, $sub_fields );
+
         $meta = RowStore::toMeta( $field['name'], $field['key'], $rows, $sub_fields );
 
         foreach ( $meta as $key => $meta_value ) {
@@ -244,6 +249,68 @@ final class RepeaterField extends \acf_field {
         }
 
         return $rows;
+    }
+
+    /**
+     * Run each subfield value through its own field type's update_value so it
+     * is normalized/sanitized per ACF semantics before storage.
+     *
+     * @param array<int, array<string, mixed>> $rows       Rows keyed by subfield name.
+     * @param int|string                       $post_id    Target post id.
+     * @param array<int, array<string, mixed>> $sub_fields Subfield configs.
+     * @return array<int, array<string, mixed>>
+     */
+    private function sanitize_rows( array $rows, $post_id, array $sub_fields ): array {
+        foreach ( $rows as $i => $row ) {
+            foreach ( $sub_fields as $sub_field ) {
+                $name = $sub_field['name'];
+                if ( ! array_key_exists( $name, $row ) ) {
+                    continue;
+                }
+                $type = acf_get_field_type( $sub_field['type'] );
+                if ( $type instanceof \acf_field ) {
+                    $rows[ $i ][ $name ] = $type->update_value( $row[ $name ], $post_id, $sub_field );
+                }
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Format subfield values for template use so have_rows()/get_sub_field()
+     * return formatted values, matching ACF's own repeater behaviour.
+     *
+     * @param mixed                $value   Loaded rows.
+     * @param int|string           $post_id Post id.
+     * @param array<string, mixed> $field   Field config.
+     * @return mixed
+     */
+    public function format_value( $value, $post_id, array $field ): mixed {
+        if ( ! is_array( $value ) || empty( $value ) ) {
+            return $value;
+        }
+
+        $sub_fields = ! empty( $field['sub_fields'] ) ? $field['sub_fields'] : [];
+        if ( empty( $sub_fields ) ) {
+            return $value;
+        }
+
+        foreach ( $value as $i => $row ) {
+            foreach ( $sub_fields as $sub_field ) {
+                $name = $sub_field['name'];
+                if ( ! is_array( $row ) || ! array_key_exists( $name, $row ) ) {
+                    continue;
+                }
+                // Scope the cache key per row so acf_format_value does not
+                // return the first row's formatted value for every row.
+                $scoped         = $sub_field;
+                $scoped['name'] = "{$field['name']}_{$i}_{$name}";
+                $value[ $i ][ $name ] = acf_format_value( $row[ $name ], $post_id, $scoped );
+            }
+        }
+
+        return $value;
     }
 
     public function validate_value( $valid, $value, $field, $input ): mixed {

@@ -139,15 +139,18 @@ final class GalleryField extends \acf_field {
 
 		$images = [];
 		foreach ( $ids as $id ) {
-			$attachment = wp_get_attachment_image_src( $id, 'full' );
-			if ( ! $attachment ) {
+			// Return an item for every stored attachment (FR-GAL-1/2). Only
+			// skip IDs whose attachment no longer exists; fall back to the
+			// plain URL when a full-size image src is unavailable.
+			if ( ! get_post( $id ) ) {
 				continue;
 			}
+			$src = wp_get_attachment_image_src( $id, 'full' );
 			$images[] = [
-				'id'     => $id,
-				'url'    => $attachment[0],
-				'alt'    => get_post_meta( $id, '_wp_attachment_image_alt', true ),
-				'title'  => get_the_title( $id ),
+				'id'      => $id,
+				'url'     => $src ? $src[0] : wp_get_attachment_url( $id ),
+				'alt'     => get_post_meta( $id, '_wp_attachment_image_alt', true ),
+				'title'   => get_the_title( $id ),
 				'caption' => wp_get_attachment_caption( $id ),
 			];
 		}

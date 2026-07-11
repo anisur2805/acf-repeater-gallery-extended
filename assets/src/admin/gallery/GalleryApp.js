@@ -10,9 +10,10 @@ class GalleryController {
 		this.preview = root.querySelector('.arge-gallery__preview');
 		this.min = parseInt(root.dataset.min, 10) || 0;
 		this.max = parseInt(root.dataset.max, 10) || 0;
-		this.inputName = root.dataset.input;
 
 		this.bindEvents();
+		// The server-rendered preview items are the source of truth on load.
+		this.syncInput();
 		this.updateToolbar();
 	}
 
@@ -22,7 +23,9 @@ class GalleryController {
 		});
 
 		this.root.querySelector('.arge-gallery__clear').addEventListener('click', () => {
-			this.setIds([]);
+			this.preview.replaceChildren();
+			this.syncInput();
+			this.updateToolbar();
 		});
 
 		this.preview.addEventListener('click', (event) => {
@@ -32,7 +35,9 @@ class GalleryController {
 			}
 			const item = removeButton.closest('.arge-gallery__item');
 			if (item) {
-				this.removeId(parseInt(item.dataset.id, 10));
+				item.remove();
+				this.syncInput();
+				this.updateToolbar();
 			}
 		});
 
@@ -59,7 +64,7 @@ class GalleryController {
 			}
 			item.classList.remove('arge-gallery__item--dragging');
 			draggedItem = null;
-			this.updateInput();
+			this.syncInput();
 		});
 
 		this.preview.addEventListener('dragover', (event) => {
@@ -82,8 +87,6 @@ class GalleryController {
 	}
 
 	openMediaFrame() {
-		const remaining = this.max > 0 ? this.max - this.getIds().length : 0;
-
 		const frame = wp.media({
 			title: window.argeGalleryAdmin.strings.addImages,
 			button: { text: window.argeGalleryAdmin.strings.select },
@@ -93,75 +96,71 @@ class GalleryController {
 
 		frame.on('select', () => {
 			const selection = frame.state().get('selection').toJSON();
-			const currentIds = this.getIds();
-			const combined = [...currentIds];
 
+			// Append only new selections; existing items keep their own
+			// thumbnails so previously-added images never blank out.
 			selection.forEach((attachment) => {
-				if (this.max > 0 && combined.length >= this.max) {
+				if (this.max > 0 && this.getIds().length >= this.max) {
 					return;
 				}
-				combined.push(attachment.id);
+				if (this.hasItem(attachment.id)) {
+					return;
+				}
+				this.appendItem(attachment.id, this.thumbUrl(attachment));
 			});
 
-			this.setIds(combined, selection);
+			this.syncInput();
+			this.updateToolbar();
 		});
 
 		frame.open();
 	}
 
-	getIds() {
-		const value = this.input.value.trim();
-		if (!value) {
-			return [];
-		}
-		return value.split(',').map((id) => parseInt(id, 10)).filter(Boolean);
-	}
-
-	setIds(ids, attachments = []) {
-		this.input.value = ids.join(',');
-		this.renderPreview(ids, attachments);
-		this.updateToolbar();
-	}
-
-	removeId(id) {
-		const ids = this.getIds().filter((existing) => existing !== id);
-		this.setIds(ids);
-	}
-
-	updateInput() {
-		const ids = Array.from(this.preview.querySelectorAll('.arge-gallery__item')).map(
-			(item) => parseInt(item.dataset.id, 10)
+	thumbUrl(attachment) {
+		return (
+			attachment?.sizes?.thumbnail?.url ||
+			attachment?.sizes?.medium?.url ||
+			attachment?.url ||
+			attachment?.icon ||
+			''
 		);
-		this.input.value = ids.join(',');
 	}
 
-	renderPreview(ids, attachments = []) {
-		this.preview.innerHTML = '';
-		ids.forEach((id) => {
-			const attachment = attachments.find((a) => a.id === id);
-			const thumbnail = attachment?.sizes?.thumbnail?.url || '';
+	hasItem(id) {
+		return !!this.preview.querySelector(`.arge-gallery__item[data-id="${id}"]`);
+	}
 
-			const item = document.createElement('div');
-			item.className = 'arge-gallery__item';
-			item.dataset.id = id;
-			item.setAttribute('role', 'listitem');
-			item.setAttribute('draggable', 'true');
+	appendItem(id, url) {
+		const item = document.createElement('div');
+		item.className = 'arge-gallery__item';
+		item.dataset.id = id;
+		item.setAttribute('role', 'listitem');
+		item.setAttribute('draggable', 'true');
 
-			const img = document.createElement('img');
-			img.className = 'arge-gallery__thumb';
-			img.src = thumbnail;
-			img.alt = '';
+		const img = document.createElement('img');
+		img.className = 'arge-gallery__thumb';
+		img.src = url;
+		img.alt = '';
 
-			const remove = document.createElement('button');
-			remove.type = 'button';
-			remove.className = 'arge-gallery__remove';
-			remove.setAttribute('aria-label', window.argeGalleryAdmin.strings.removeImage);
-			remove.innerHTML = '&times;';
+		const remove = document.createElement('button');
+		remove.type = 'button';
+		remove.className = 'arge-gallery__remove';
+		remove.setAttribute('aria-label', window.argeGalleryAdmin.strings.removeImage);
+		remove.textContent = '×';
 
-			item.appendChild(img);
-			item.appendChild(remove);
-			this.preview.appendChild(item);
-		});
+		item.appendChild(img);
+		item.appendChild(remove);
+		this.preview.appendChild(item);
+	}
+
+	getIds() {
+		return Array.from(this.preview.querySelectorAll('.arge-gallery__item')).map((item) =>
+			parseInt(item.dataset.id, 10)
+		);
+	}
+
+	syncInput() {
+		this.input.value = this.getIds().join(',');
 	}
 
 	updateToolbar() {

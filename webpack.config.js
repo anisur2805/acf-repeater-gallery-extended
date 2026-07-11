@@ -16,6 +16,10 @@ module.exports = {
 			process.cwd(),
 			'assets/src/admin/repeater/RepeaterApp.js'
 		),
+		'gallery-admin': path.resolve(
+			process.cwd(),
+			'assets/src/admin/gallery/GalleryApp.js'
+		),
 	},
 	output: {
 		...defaultConfig.output,

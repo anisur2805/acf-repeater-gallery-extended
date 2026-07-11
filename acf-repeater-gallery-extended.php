@@ -102,7 +102,9 @@ add_action( 'plugins_loaded', 'arge_init', 20 );
  * @return void
  */
 function arge_activate(): void {
-    // Idempotent activation: no data changes.
+    // Idempotent: record the installed version as the only plugin option.
+    // This is what uninstall removes (FR-CORE-4); no user data is touched.
+    update_option( 'arge_version', ARGE_VERSION );
     do_action( 'arge_activated' );
 }
 register_activation_hook( ARGE_PLUGIN_FILE, 'arge_activate' );

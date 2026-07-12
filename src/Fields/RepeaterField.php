@@ -273,7 +273,8 @@ final class RepeaterField extends \acf_field {
         echo '<div class="arge-repeater__row-content">';
         foreach ( $sub_fields as $sub_field ) {
             $sub_field['prefix'] = $field['prefix'] . '[' . $field['key'] . '][' . $index . ']';
-            $sub_field['value']  = $row[ $sub_field['name'] ] ?? null;
+            // Raw rows are key-keyed; accept name-keyed as fallback.
+            $sub_field['value'] = $row[ $sub_field['key'] ] ?? $row[ $sub_field['name'] ] ?? null;
             acf_render_field_wrap( $sub_field );
         }
         echo '</div>';
@@ -299,6 +300,22 @@ final class RepeaterField extends \acf_field {
         echo '</div>';
     }
 
+    /**
+     * Inject subfields into the field config at load time so ACF's own
+     * loop API (have_rows/get_sub_field) can resolve subfields by name.
+     *
+     * Hooked automatically by the acf_field base class as
+     * acf/load_field/type=repeater_ext because this method exists.
+     *
+     * @param array<string, mixed> $field Field config.
+     * @return array<string, mixed>
+     */
+    public function load_field( array $field ): array {
+        $field['sub_fields'] = $this->resolve_sub_fields( $field );
+
+        return $field;
+    }
+
     public function load_value( $value, $post_id, array $field ): mixed {
         $sub_fields = $this->resolve_sub_fields( $field );
         if ( empty( $sub_fields ) ) {
@@ -315,7 +332,23 @@ final class RepeaterField extends \acf_field {
             }
         }
 
-        return RowStore::fromMeta( $field['name'], $field['key'], $meta, $sub_fields );
+        $rows = RowStore::fromMeta( $field['name'], $field['key'], $meta, $sub_fields );
+
+        // ACF's loop API (get_sub_field → get_row_sub_value) reads raw row
+        // values by subfield KEY, so the raw value must be key-keyed —
+        // matching ACF Pro's repeater. format_value converts to name-keyed.
+        $keyed = [];
+        foreach ( $rows as $row ) {
+            $keyed_row = [];
+            foreach ( $sub_fields as $sub_field ) {
+                if ( is_array( $row ) && array_key_exists( $sub_field['name'], $row ) ) {
+                    $keyed_row[ $sub_field['key'] ] = $row[ $sub_field['name'] ];
+                }
+            }
+            $keyed[] = $keyed_row;
+        }
+
+        return $keyed;
     }
 
     public function update_value( $value, $post_id, array $field ): mixed {
@@ -400,10 +433,12 @@ final class RepeaterField extends \acf_field {
                 if ( ! array_key_exists( $name, $row ) ) {
                     continue;
                 }
-                $type = acf_get_field_type( $sub_field['type'] );
-                if ( $type instanceof \acf_field ) {
-                    $rows[ $i ][ $name ] = $type->update_value( $row[ $name ], $post_id, $sub_field );
-                }
+                // Run the value through ACF's update_value filter chain
+                // (type/name/key variations). Core field classes only
+                // define update_value when they need it, so calling the
+                // method directly fatals for e.g. acf_field_text.
+                // phpcs:ignore WordPress.NamingConventions.ValidHookName.UseUnderscores -- ACF core hook.
+                $rows[ $i ][ $name ] = apply_filters( 'acf/update_value', $row[ $name ], $post_id, $sub_field, $row[ $name ] );
             }
         }
 
@@ -429,21 +464,23 @@ final class RepeaterField extends \acf_field {
             return $value;
         }
 
-        foreach ( $value as $i => $row ) {
-            foreach ( $sub_fields as $sub_field ) {
-                $name = $sub_field['name'];
-                if ( ! is_array( $row ) || ! array_key_exists( $name, $row ) ) {
-                    continue;
-                }
-                // Scope the cache key per row so acf_format_value does not
-                // return the first row's formatted value for every row.
-                $scoped         = $sub_field;
-                $scoped['name'] = "{$field['name']}_{$i}_{$name}";
-                $value[ $i ][ $name ] = acf_format_value( $row[ $name ], $post_id, $scoped );
+        // Raw rows are key-keyed (ACF loop convention); templates get
+        // name-keyed rows with each value run through the subfield's own
+        // format_value — matching ACF Pro's repeater output.
+        $formatted = [];
+        foreach ( $value as $row ) {
+            if ( ! is_array( $row ) ) {
+                continue;
             }
+            $out = [];
+            foreach ( $sub_fields as $sub_field ) {
+                $raw = $row[ $sub_field['key'] ] ?? $row[ $sub_field['name'] ] ?? null;
+                $out[ $sub_field['name'] ] = acf_format_value( $raw, $post_id, $sub_field );
+            }
+            $formatted[] = $out;
         }
 
-        return $value;
+        return $formatted;
     }
 
     public function validate_value( $valid, $value, $field, $input ): mixed {
@@ -490,11 +527,17 @@ final class RepeaterField extends \acf_field {
      * @return array<int, array<string, mixed>>
      */
     private function resolve_sub_fields( array $field ): array {
-        $existing = ! empty( $field['sub_fields'] ) && is_array( $field['sub_fields'] )
+        // Option is the source of truth (the settings editor writes it);
+        // sub_fields already on the config only serve as a fallback so a
+        // stale copy saved into the field definition can never shadow it.
+        $from_option = $this->ensure_sub_fields( $field, [] );
+        if ( ! empty( $from_option ) ) {
+            return $from_option;
+        }
+
+        return ! empty( $field['sub_fields'] ) && is_array( $field['sub_fields'] )
             ? $field['sub_fields']
             : [];
-
-        return $this->ensure_sub_fields( $field, $existing );
     }
 
     /**
@@ -533,7 +576,7 @@ final class RepeaterField extends \acf_field {
                 continue;
             }
 
-            $result[] = [
+            $sub_field = [
                 'key'        => $key,
                 'name'       => $name,
                 'label'      => $label,
@@ -543,6 +586,15 @@ final class RepeaterField extends \acf_field {
                 'value'      => null,
                 'menu_order' => count( $result ),
             ];
+
+            // Merge in the field type's own defaults (e.g. textarea
+            // new_lines) so ACF's render/format callbacks find every
+            // setting they expect.
+            if ( function_exists( 'acf_validate_field' ) ) {
+                $sub_field = acf_validate_field( $sub_field );
+            }
+
+            $result[] = $sub_field;
         }
 
         return $result;

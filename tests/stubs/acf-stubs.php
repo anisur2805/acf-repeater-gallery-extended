@@ -16,13 +16,14 @@ if ( ! class_exists( 'acf_field' ) ) {
         public array $defaults = [];
         public bool $have_rows = false;
 
+        // NOTE: value lifecycle methods (load_value/update_value/
+        // format_value/validate_value) are deliberately NOT declared here.
+        // Real ACF hooks them via method_exists() and core field classes
+        // often omit them — declaring them on the stub hides fatal
+        // "call to undefined method" bugs from PHPStan.
         public function initialize(): void {}
         public function render_field_settings( array $field ): void {}
         public function render_field( array $field ): void {}
-        public function load_value( $value, $post_id, array $field ): mixed { return $value; }
-        public function update_value( $value, $post_id, array $field ): mixed { return $value; }
-        public function format_value( $value, $post_id, array $field ): mixed { return $value; }
-        public function validate_value( $valid, $value, $field, $input ): mixed { return $valid; }
         public function input_admin_enqueue_scripts(): void {}
     }
 }
@@ -44,6 +45,16 @@ if ( ! function_exists( 'acf_render_field_wrap' ) ) {
      * @return void
      */
     function acf_render_field_wrap( array $field, string $el = 'div' ): void {}
+}
+
+if ( ! function_exists( 'acf_validate_field' ) ) {
+    /**
+     * @param array<string, mixed> $field
+     * @return array<string, mixed>
+     */
+    function acf_validate_field( array $field = [] ): array {
+        return $field;
+    }
 }
 
 if ( ! function_exists( 'acf_render_field_setting' ) ) {

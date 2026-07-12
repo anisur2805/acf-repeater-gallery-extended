@@ -165,20 +165,29 @@ class RepeaterController {
 	}
 
 	updateIndices() {
+		const key = this.root.dataset.key;
 		this.rowsContainer.querySelectorAll('.arge-repeater__row').forEach((row, index) => {
 			row.dataset.index = index;
 			row.setAttribute('aria-label', `${window.argeRepeaterAdmin.strings.row || 'Row'} ${index + 1}`);
 
-			row.querySelectorAll('[name*="[__INDEX__]"], [name*="[__INDEX__]"]').forEach((input) => {
-				input.name = input.name.replace(/__INDEX__/g, index);
-			});
-
-			row.querySelectorAll('[id*="__INDEX__"]').forEach((element) => {
-				element.id = element.id.replace(/__INDEX__/g, index);
-			});
-
-			row.querySelectorAll('[for*="__INDEX__"]').forEach((element) => {
-				element.setAttribute('for', element.getAttribute('for').replace(/__INDEX__/g, index));
+			// Rewrite the row-index segment in all name/id/for attributes.
+			// Server-rendered rows use numeric indices ([0], [1], ...);
+			// template rows use __INDEX__. Both must be rewritten to the
+			// correct sequential index on every reorder/add/remove.
+			row.querySelectorAll('[name], [id], [for]').forEach((el) => {
+				['name', 'id', 'for'].forEach((attr) => {
+					const val = el.getAttribute(attr);
+					if (!val) {
+						return;
+					}
+					el.setAttribute(
+						attr,
+						val.replace(
+							new RegExp(`(\\[${key}\\]\\[)(?:\\d+|__INDEX__)(\\])`, 'g'),
+							`$1${index}$2`
+						)
+					);
+				});
 			});
 		});
 	}

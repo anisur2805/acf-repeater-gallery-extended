@@ -3,7 +3,7 @@
  * Plugin Name: ACF Repeater & Gallery Extended
  * Plugin URI:  https://github.com/anisurrahman/acf-repeater-gallery-extended
  * Description: Adds Repeater and Gallery field types to ACF free with power-user enhancements.
- * Version:     0.1.1
+ * Version:     0.1.2
  * Author:      Anisur Rahman
  * License:     GPL-2.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-define( 'ARGE_VERSION', '0.1.1' );
+define( 'ARGE_VERSION', '0.1.2' );
 define( 'ARGE_MIN_ACF_VERSION', '6.0' );
 define( 'ARGE_PLUGIN_FILE', __FILE__ );
 define( 'ARGE_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
@@ -150,7 +150,12 @@ register_deactivation_hook( ARGE_PLUGIN_FILE, 'arge_deactivate' );
  * @return void
  */
 function arge_uninstall(): void {
+    global $wpdb;
     // Remove plugin options only; never delete post meta field values.
     delete_option( 'arge_version' );
+    // Clean up all per-field subfield definition options.
+    $wpdb->query(
+        "DELETE FROM {$wpdb->options} WHERE option_name LIKE 'arge_repeater_subfields_%'"
+    );
 }
 register_uninstall_hook( ARGE_PLUGIN_FILE, 'arge_uninstall' );

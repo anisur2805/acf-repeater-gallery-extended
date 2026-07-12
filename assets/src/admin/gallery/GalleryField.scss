@@ -29,6 +29,22 @@
 		object-fit: cover;
 	}
 
+	&__placeholder {
+		display: block;
+		background: #f0f0f1;
+		border: 2px dashed #c3c4c7;
+
+		&::before {
+			content: '\2716';
+			display: block;
+			text-align: center;
+			line-height: 76px;
+			font-size: 20px;
+			color: #b32d2e;
+			opacity: 0.5;
+		}
+	}
+
 	&__remove {
 		position: absolute;
 		top: 0;

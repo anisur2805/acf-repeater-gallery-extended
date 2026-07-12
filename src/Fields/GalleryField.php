@@ -113,7 +113,15 @@ final class GalleryField extends \acf_field {
 	 */
 	private function render_preview_item( int $id ): void {
 		$image = wp_get_attachment_image( $id, 'thumbnail', false, [ 'class' => 'arge-gallery__thumb' ] );
+
+		// Show a placeholder for missing attachments so the user can
+		// see and remove the broken entry from the gallery.
 		if ( ! $image ) {
+			printf(
+				'<div class="arge-gallery__item arge-gallery__item--missing" data-id="%d" role="listitem" draggable="true"><span class="arge-gallery__thumb arge-gallery__placeholder" aria-hidden="true"></span><button type="button" class="arge-gallery__remove" aria-label="%s">&times;</button></div>',
+				intval( $id ),
+				esc_attr__( 'Remove image', 'acf-repeater-gallery-extended' )
+			);
 			return;
 		}
 

@@ -33,7 +33,7 @@ final class Shortcode {
 
 		$atts = shortcode_atts( $defaults, is_array( $atts ) ? $atts : [], 'arge_gallery' );
 
-		$field = sanitize_key( (string) $atts['field'] );
+		$field = sanitize_text_field( (string) $atts['field'] );
 		if ( '' === $field ) {
 			return '';
 		}

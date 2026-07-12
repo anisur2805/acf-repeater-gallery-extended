@@ -87,8 +87,10 @@ final class RepeaterField extends \acf_field {
                             style="display:none"><?php echo esc_textarea( $subfields_json ); ?></textarea>
                 <script>
                 (function(){
-                    var container = document.querySelector('.arge-subfield-list[data-field-key="<?php echo esc_js( $field['key'] ); ?>"]');
-                    if(!container) return;
+                    var fieldKey = '<?php echo esc_js( $field['key'] ); ?>';
+                    var nonce    = '<?php echo esc_js( wp_create_nonce( 'arge_subfields' ) ); ?>';
+                    var container = document.querySelector('.arge-subfield-list[data-field-key="'+fieldKey+'"]');
+                    if(!container){ return; }
                     var textarea = container.closest('td').querySelector('.arge-subfield-json');
                     var items = container.querySelector('.arge-subfield-list__items');
                     var defs = [];
@@ -103,6 +105,16 @@ final class RepeaterField extends \acf_field {
                             items.appendChild(li);
                         });
                         textarea.value = JSON.stringify(defs);
+                        saveToServer();
+                    }
+
+                    function saveToServer(){
+                        var fd = new FormData();
+                        fd.append('action', 'arge_save_subfields');
+                        fd.append('nonce', nonce);
+                        fd.append('field_key', fieldKey);
+                        fd.append('defs', textarea.value);
+                        fetch(ajaxurl, {method:'POST', body:fd, credentials:'same-origin'});
                     }
 
                     container.querySelector('.arge-subfield-add').addEventListener('click', function(){

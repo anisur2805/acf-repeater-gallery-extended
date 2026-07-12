@@ -33,48 +33,32 @@ final class Plugin {
 
         if ( is_admin() ) {
             ( new Assets() )->init();
-            add_action( 'acf/save_post', [ $this, 'save_repeater_subfields' ] );
+            add_action( 'wp_ajax_arge_save_subfields', [ $this, 'ajax_save_subfields' ] );
         }
     }
 
     /**
-     * Persist repeater subfield definitions to a dedicated option when a
-     * field group is saved. ACF's own data pipeline does not reliably
-     * carry arbitrary custom settings through to the database, so the
-     * subfield editor writes them to $_POST under our textarea name and
-     * this hook reads them back out.
+     * AJAX endpoint: save repeater subfield definitions to an option.
+     * Called directly by the field settings JS on every add/remove,
+     * completely bypassing ACF's field save pipeline.
      *
-     * @param int|string $post_id Post ID (unused — field groups save to options).
      * @return void
      */
-    // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
-    public function save_repeater_subfields( $post_id = 0 ): void {
-        // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
-        if ( ! function_exists( 'acf_verify_nonce' ) || ! acf_verify_nonce( 'input' ) ) {
-            return;
+    public function ajax_save_subfields(): void {
+        check_ajax_referer( 'arge_subfields', 'nonce' );
+
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+        $field_key = isset( $_POST['field_key'] ) ? sanitize_text_field( wp_unslash( $_POST['field_key'] ) ) : '';
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+        $raw_json  = isset( $_POST['defs'] ) ? wp_unslash( $_POST['defs'] ) : '[]';
+        $defs      = json_decode( $raw_json, true );
+
+        if ( '' === $field_key || ! is_array( $defs ) ) {
+            wp_send_json_error();
         }
 
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
-        if ( empty( $_POST['acf_fields'] ) || ! is_array( $_POST['acf_fields'] ) ) {
-            return;
-        }
-
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended
-        foreach ( $_POST['acf_fields'] as $field_key => $field_data ) {
-            if ( ! is_array( $field_data ) || ! isset( $field_data['editor_subfields'] ) ) {
-                continue;
-            }
-
-            $field_key = sanitize_text_field( $field_key );
-            $raw       = wp_unslash( $field_data['editor_subfields'] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
-            $defs      = json_decode( $raw, true );
-
-            if ( ! is_array( $defs ) ) {
-                $defs = [];
-            }
-
-            update_option( 'arge_repeater_subfields_' . $field_key, $defs );
-        }
+        update_option( 'arge_repeater_subfields_' . $field_key, $defs );
+        wp_send_json_success();
     }
 
     /**

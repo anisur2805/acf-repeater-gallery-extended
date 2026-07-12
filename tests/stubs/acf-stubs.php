@@ -46,6 +46,16 @@ if ( ! function_exists( 'acf_render_field_wrap' ) ) {
     function acf_render_field_wrap( array $field, string $el = 'div' ): void {}
 }
 
+if ( ! function_exists( 'acf_render_field_setting' ) ) {
+    /**
+     * @param array<string, mixed> $field
+     * @param array<string, mixed> $setting
+     * @param bool                 $global
+     * @return void
+     */
+    function acf_render_field_setting( array $field, array $setting, bool $global = false ): void {}
+}
+
 if ( ! function_exists( 'acf_get_field_types' ) ) {
     /**
      * @return array<string, array<string, mixed>>

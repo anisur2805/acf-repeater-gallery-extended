@@ -1,39 +1,60 @@
 .arge-repeater {
 	border: 1px solid #c3c4c7;
+	border-radius: 4px;
 	background: #fff;
+	overflow: hidden;
 
 	&__rows {
-		padding: 8px;
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		padding: 12px;
+
+		&:empty {
+			display: none;
+		}
 	}
 
 	&__row {
 		display: flex;
-		align-items: flex-start;
-		gap: 8px;
-		padding: 8px;
+		align-items: stretch;
 		border: 1px solid #dcdcde;
-		margin-bottom: 8px;
-		background: #f6f7f7;
+		border-radius: 4px;
+		background: #fff;
+		box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+		overflow: hidden;
 
 		&--dragging {
 			opacity: 0.5;
 		}
-
-		&:last-child {
-			margin-bottom: 0;
-		}
 	}
 
 	&__row-handle {
-		width: 24px;
-		height: 24px;
-		cursor: grab;
-		background: #c3c4c7;
-		border-radius: 2px;
+		position: relative;
 		flex-shrink: 0;
+		width: 28px;
+		cursor: grab;
+		background: #f6f7f7;
+		border-right: 1px solid #dcdcde;
+
+		&::before {
+			content: '\2059\2059';
+			position: absolute;
+			top: 50%;
+			left: 50%;
+			transform: translate(-50%, -50%) rotate(90deg);
+			color: #a7aaad;
+			font-size: 12px;
+			letter-spacing: 2px;
+			line-height: 1;
+		}
 
 		&:hover {
-			background: #a7aaad;
+			background: #f0f0f1;
+
+			&::before {
+				color: #787c82;
+			}
 		}
 
 		&:active {
@@ -43,23 +64,95 @@
 
 	&__row-content {
 		flex: 1;
+		min-width: 0;
+		padding: 14px 16px;
+
+		.acf-field {
+			margin: 0;
+			padding: 0;
+			border: none;
+
+			.acf-label {
+				margin-bottom: 4px;
+
+				label {
+					font-size: 12px;
+					font-weight: 600;
+					color: #3c434a;
+				}
+			}
+
+			input[type='text'],
+			input[type='number'],
+			input[type='email'],
+			input[type='url'],
+			select,
+			textarea {
+				width: 100%;
+			}
+
+			textarea {
+				min-height: 72px;
+				max-height: 220px;
+				resize: vertical;
+			}
+		}
 	}
 
 	&__row-actions {
 		display: flex;
+		flex-direction: column;
+		justify-content: flex-start;
 		gap: 4px;
 		flex-shrink: 0;
+		padding: 10px;
+		background: #f6f7f7;
+		border-left: 1px solid #dcdcde;
+
+		.button {
+			min-height: 28px;
+			line-height: 26px;
+			padding: 0 8px;
+		}
 	}
 
 	&__toolbar {
-		padding: 8px;
-		border-top: 1px solid #c3c4c7;
+		padding: 12px;
+		border-top: 1px solid #dcdcde;
 		background: #f6f7f7;
 	}
 
+	// Layout: table — subfields side by side in a grid.
 	&--table &__row-content {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-		gap: 12px;
+		grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+		gap: 14px;
+		align-items: start;
+	}
+
+	// Layout: block — subfields stacked full-width.
+	&--block &__row-content {
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+	}
+
+	// Layout: row — label left, input right.
+	&--row &__row-content {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+
+		.acf-field {
+			display: grid;
+			grid-template-columns: 160px 1fr;
+			gap: 12px;
+			align-items: start;
+
+			.acf-label {
+				margin: 0;
+				padding-top: 6px;
+			}
+		}
 	}
 }

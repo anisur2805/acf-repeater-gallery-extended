@@ -33,7 +33,7 @@ final class GalleryRenderer {
 			$classes .= ' arge-gallery-fe--lightbox';
 		}
 
-		$html  = sprintf(
+		$html = sprintf(
 			'<div class="%s" style="--arge-gallery-columns:%d">',
 			esc_attr( $classes ),
 			$columns

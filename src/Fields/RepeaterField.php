@@ -117,27 +117,33 @@ final class RepeaterField extends \acf_field {
                         fetch(ajaxurl, {method:'POST', body:fd, credentials:'same-origin'});
                     }
 
-                    container.querySelector('.arge-subfield-add').addEventListener('click', function(){
-                        var nameInput = container.querySelector('.arge-subfield-name-input');
-                        var labelInput = container.querySelector('.arge-subfield-label-input');
-                        var typeSelect = container.querySelector('.arge-subfield-type-select');
-                        var name = nameInput.value.trim().replace(/[^a-z0-9_]/gi,'_').replace(/^(\d)/,'_$1');
-                        var label = labelInput.value.trim() || name;
-                        var type = typeSelect.value;
-                        if(!name){ nameInput.focus(); return; }
-                        if(defs.some(function(d){ return d.name === name; })){ nameInput.value=''; nameInput.focus(); return; }
-                        defs.push({name:name, label:label, type:type, key:'field_'+Date.now()+Math.random().toString(36).substr(2,4)});
-                        nameInput.value = '';
-                        labelInput.value = '';
-                        render();
-                    });
+                    var addButton = container.querySelector('.arge-subfield-add');
+                    if (addButton) {
+                        addButton.addEventListener('click', function(){
+                            var nameInput = container.querySelector('.arge-subfield-name-input');
+                            var labelInput = container.querySelector('.arge-subfield-label-input');
+                            var typeSelect = container.querySelector('.arge-subfield-type-select');
+                            var name = nameInput.value.trim().replace(/[^a-z0-9_]/gi,'_').replace(/^(\d)/,'_$1');
+                            var label = labelInput.value.trim() || name;
+                            var type = typeSelect.value;
+                            if(!name){ nameInput.focus(); return; }
+                            if(defs.some(function(d){ return d.name === name; })){ nameInput.value=''; nameInput.focus(); return; }
+                            defs.push({name:name, label:label, type:type, key:'field_'+Date.now()+Math.random().toString(36).substr(2,4)});
+                            nameInput.value = '';
+                            labelInput.value = '';
+                            render();
+                        });
+                    }
 
-                    container.querySelector('.arge-subfield-list__items').addEventListener('click', function(e){
-                        var btn = e.target.closest('.arge-subfield-remove');
-                        if(!btn) return;
-                        defs.splice(parseInt(btn.dataset.index,10),1);
-                        render();
-                    });
+                    var itemsContainer = container.querySelector('.arge-subfield-list__items');
+                    if (itemsContainer) {
+                        itemsContainer.addEventListener('click', function(e){
+                            var btn = e.target.closest('.arge-subfield-remove');
+                            if(!btn) return;
+                            defs.splice(parseInt(btn.dataset.index,10),1);
+                            render();
+                        });
+                    }
 
                     render();
                 })();

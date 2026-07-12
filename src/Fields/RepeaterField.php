@@ -17,39 +17,96 @@ final class RepeaterField extends \acf_field {
         $this->label    = __( 'Repeater (Extended)', 'acf-repeater-gallery-extended' );
         $this->category = 'layout';
         $this->defaults = [
-            'min'           => 0,
-            'max'           => 0,
-            'layout'        => 'table',
-            'button_label'  => __( 'Add Row', 'acf-repeater-gallery-extended' ),
-            'sub_fields'    => [],
-            'collapsed'     => '',
-            'editor_subfields' => '[]',
+            'min'          => 0,
+            'max'          => 0,
+            'layout'       => 'table',
+            'button_label' => __( 'Add Row', 'acf-repeater-gallery-extended' ),
+            'sub_fields'   => [],
+            'collapsed'    => '',
         ];
     }
 
     public function render_field_settings( array $field ): void {
-        // Subfields section — read from dedicated option (not field config).
+        // Standard settings first — acf_render_field_setting() prefixes the
+        // input names with acf_fields[{key}] so ACF persists them into the
+        // field config through its own save pipeline.
+        acf_render_field_setting(
+            $field,
+            [
+                'label'        => __( 'Minimum Rows', 'acf-repeater-gallery-extended' ),
+                'instructions' => '',
+                'type'         => 'number',
+                'name'         => 'min',
+                'min'          => 0,
+                'step'         => 1,
+            ]
+        );
+
+        acf_render_field_setting(
+            $field,
+            [
+                'label'        => __( 'Maximum Rows', 'acf-repeater-gallery-extended' ),
+                'instructions' => __( 'Leave 0 for no limit.', 'acf-repeater-gallery-extended' ),
+                'type'         => 'number',
+                'name'         => 'max',
+                'min'          => 0,
+                'step'         => 1,
+            ]
+        );
+
+        acf_render_field_setting(
+            $field,
+            [
+                'label'        => __( 'Button Label', 'acf-repeater-gallery-extended' ),
+                'instructions' => '',
+                'type'         => 'text',
+                'name'         => 'button_label',
+                'placeholder'  => __( 'Add Row', 'acf-repeater-gallery-extended' ),
+            ]
+        );
+
+        acf_render_field_setting(
+            $field,
+            [
+                'label'        => __( 'Layout', 'acf-repeater-gallery-extended' ),
+                'instructions' => '',
+                'type'         => 'radio',
+                'name'         => 'layout',
+                'choices'      => [
+                    'table' => __( 'Table', 'acf-repeater-gallery-extended' ),
+                    'block' => __( 'Block', 'acf-repeater-gallery-extended' ),
+                    'row'   => __( 'Row', 'acf-repeater-gallery-extended' ),
+                ],
+                'layout'       => 'horizontal',
+            ]
+        );
+
+        // Subfields editor — stored in a dedicated option, saved over AJAX.
+        // Rendered as a div-based ACF setting row (the settings container is
+        // div-based in ACF 6; <tr> markup here breaks the DOM).
         $field_key    = $field['key'] ?? '';
-        $option_key   = 'arge_repeater_subfields_' . $field_key;
-        $defs_current = get_option( $option_key, [] );
-        $subfields_json = is_array( $defs_current ) ? wp_json_encode( $defs_current ) : '[]';
+        $defs_current = get_option( 'arge_repeater_subfields_' . $field_key, [] );
+        $defs_current = is_array( $defs_current ) ? array_values( $defs_current ) : [];
         ?>
         <style>
-            .arge-subfield-list__items{list-style:none;margin:0 0 10px;padding:0}
-            .arge-subfield-list__items li{background:#f9f9f9;border:1px solid #ddd;border-radius:3px;padding:6px 10px;margin-bottom:4px;display:flex;align-items:center;gap:12px;font-size:13px}
-            .arge-subfield-list__items li code{background:#e8e8e8;padding:1px 5px;border-radius:2px;font-size:12px}
-            .arge-subfield-list__items li em{color:#666;font-style:normal}
-            .arge-subfield-list__items li .arge-subfield-remove{margin-left:auto;color:#a00;border-color:#a00;min-width:28px;padding:2px 6px}
-            .arge-subfield-list__add{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-            .arge-subfield-list__add input,.arge-subfield-list__add select{min-width:120px}
+            .arge-subfield-setting{border-top:1px solid #eaecf0;padding:16px 0 6px;margin-top:8px}
+            .arge-subfield-setting .acf-label label{font-weight:600}
+            .arge-subfield-list__items{list-style:none;margin:0 0 12px;padding:0}
+            .arge-subfield-list__items:empty{display:none}
+            .arge-subfield-list__items li{background:#fff;border:1px solid #dcdcde;border-radius:4px;padding:8px 12px;margin-bottom:6px;display:flex;align-items:center;gap:10px;font-size:13px}
+            .arge-subfield-list__items li code{background:#f0f0f1;padding:2px 6px;border-radius:3px;font-size:12px}
+            .arge-subfield-list__items li em{color:#787c82;font-style:normal}
+            .arge-subfield-list__items li .arge-subfield-remove{margin-left:auto;color:#b32d2e;border-color:#b32d2e;min-width:30px;padding:0 8px;line-height:2}
+            .arge-subfield-list__add{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#f6f7f7;border:1px dashed #c3c4c7;border-radius:4px;padding:12px}
+            .arge-subfield-list__add input[type="text"],.arge-subfield-list__add select{min-width:150px;margin:0}
         </style>
-        <tr class="acf-field acf-field-setting-sub_fields">
-            <td class="acf-label">
+        <div class="acf-field arge-subfield-setting" data-name="arge_sub_fields">
+            <div class="acf-label">
                 <label><?php esc_html_e( 'Sub Fields', 'acf-repeater-gallery-extended' ); ?></label>
-                <p class="description"><?php esc_html_e( 'Add fields inside this repeater.', 'acf-repeater-gallery-extended' ); ?></p>
-            </td>
-            <td>
-                <div class="arge-subfield-list" data-field-key="<?php echo esc_attr( $field['key'] ); ?>">
+                <p class="description"><?php esc_html_e( 'Add fields inside this repeater. Changes save instantly.', 'acf-repeater-gallery-extended' ); ?></p>
+            </div>
+            <div class="acf-input">
+                <div class="arge-subfield-list" data-field-key="<?php echo esc_attr( $field_key ); ?>">
                     <ul class="arge-subfield-list__items"></ul>
                     <div class="arge-subfield-list__add">
                         <input type="text" class="arge-subfield-name-input" placeholder="<?php esc_attr_e( 'Field Name', 'acf-repeater-gallery-extended' ); ?>" />
@@ -57,22 +114,20 @@ final class RepeaterField extends \acf_field {
                         <select class="arge-subfield-type-select">
                             <?php
                             $types = [
-                                'text'    => 'Text',
-                                'textarea' => 'Textarea',
-                                'number'  => 'Number',
-                                'email'   => 'Email',
-                                'url'     => 'URL',
-                                'wysiwyg' => 'WYSIWYG',
-                                'image'   => 'Image',
-                                'file'    => 'File',
-                                'select'  => 'Select',
-                                'checkbox' => 'Checkbox',
-                                'radio'   => 'Radio',
-                                'true_false' => 'True / False',
-                                'date_picker' => 'Date Picker',
+                                'text'         => 'Text',
+                                'textarea'     => 'Textarea',
+                                'number'       => 'Number',
+                                'email'        => 'Email',
+                                'url'          => 'URL',
+                                'wysiwyg'      => 'WYSIWYG',
+                                'image'        => 'Image',
+                                'file'         => 'File',
+                                'select'       => 'Select',
+                                'checkbox'     => 'Checkbox',
+                                'radio'        => 'Radio',
+                                'true_false'   => 'True / False',
+                                'date_picker'  => 'Date Picker',
                                 'color_picker' => 'Color Picker',
-                                'gallery' => 'Gallery',
-                                'repeater' => 'Repeater',
                             ];
                             foreach ( $types as $type_value => $type_label ) :
                                 ?>
@@ -82,33 +137,21 @@ final class RepeaterField extends \acf_field {
                         <button type="button" class="button button-primary arge-subfield-add"><?php esc_html_e( 'Add Sub Field', 'acf-repeater-gallery-extended' ); ?></button>
                     </div>
                 </div>
-                <textarea name="acf_fields[<?php echo esc_attr( $field['key'] ); ?>][editor_subfields]"
-                            class="arge-subfield-json"
-                            data-field-key="<?php echo esc_attr( $field['key'] ); ?>"
-                            style="display:none"><?php echo esc_textarea( $subfields_json ); ?></textarea>
                 <script>
                 (function(){
-                    var fieldKey = '<?php echo esc_js( $field['key'] ); ?>';
+                    var fieldKey = '<?php echo esc_js( $field_key ); ?>';
                     var nonce    = '<?php echo esc_js( wp_create_nonce( 'arge_subfields' ) ); ?>';
+                    var defs     = <?php echo wp_json_encode( $defs_current ); ?> || [];
 
-                    // Find elements by data-attribute to avoid DOM-tree
-                    // issues caused by ACF wrapping our <tr><td> output
-                    // inside its own <tr><td> (invalid nesting).
                     var container = document.querySelector('.arge-subfield-list[data-field-key="'+fieldKey+'"]');
                     if(!container){ return; }
-                    var textarea = document.querySelector('.arge-subfield-json[data-field-key="'+fieldKey+'"]');
-                    if(!textarea){ return; }
                     var items = container.querySelector('.arge-subfield-list__items');
                     if(!items){ return; }
 
-                    var defs = [];
-                    try { defs = JSON.parse(textarea.value || '[]'); } catch(e){ defs = []; }
-
-                    function render(){
+                    function renderList(){
                         items.replaceChildren();
                         defs.forEach(function(d, i){
                             var li = document.createElement('li');
-                            li.className = 'arge-subfield-item';
                             var strong = document.createElement('strong');
                             strong.textContent = d.label;
                             var code = document.createElement('code');
@@ -126,8 +169,6 @@ final class RepeaterField extends \acf_field {
                             li.appendChild(btn);
                             items.appendChild(li);
                         });
-                        textarea.value = JSON.stringify(defs);
-                        saveToServer();
                     }
 
                     function saveToServer(){
@@ -135,25 +176,26 @@ final class RepeaterField extends \acf_field {
                         fd.append('action', 'arge_save_subfields');
                         fd.append('nonce', nonce);
                         fd.append('field_key', fieldKey);
-                        fd.append('defs', textarea.value);
+                        fd.append('defs', JSON.stringify(defs));
                         fetch(ajaxurl, {method:'POST', body:fd, credentials:'same-origin'});
                     }
 
                     var addButton = container.querySelector('.arge-subfield-add');
                     if (addButton) {
                         addButton.addEventListener('click', function(){
-                            var nameInput = container.querySelector('.arge-subfield-name-input');
+                            var nameInput  = container.querySelector('.arge-subfield-name-input');
                             var labelInput = container.querySelector('.arge-subfield-label-input');
                             var typeSelect = container.querySelector('.arge-subfield-type-select');
-                            var name = nameInput.value.trim().replace(/[^a-z0-9_]/gi,'_').replace(/^(\d)/,'_$1');
+                            var name  = nameInput.value.trim().toLowerCase().replace(/[^a-z0-9_]/g,'_').replace(/^(\d)/,'_$1');
                             var label = labelInput.value.trim() || name;
-                            var type = typeSelect.value;
+                            var type  = typeSelect.value;
                             if(!name){ nameInput.focus(); return; }
                             if(defs.some(function(d){ return d.name === name; })){ nameInput.value=''; nameInput.focus(); return; }
-                            defs.push({name:name, label:label, type:type, key:'field_'+Date.now()+Math.random().toString(36).substr(2,4)});
-                            nameInput.value = '';
+                            defs.push({name:name, label:label, type:type, key:'field_'+Date.now()+Math.random().toString(36).slice(2,6)});
+                            nameInput.value  = '';
                             labelInput.value = '';
-                            render();
+                            renderList();
+                            saveToServer();
                         });
                     }
 
@@ -161,76 +203,21 @@ final class RepeaterField extends \acf_field {
                         var btn = e.target.closest('.arge-subfield-remove');
                         if(!btn) return;
                         defs.splice(parseInt(btn.dataset.index,10),1);
-                        render();
+                        renderList();
+                        saveToServer();
                     });
 
-                    render();
+                    renderList();
                 })();
                 </script>
-            </td>
-        </tr>
+            </div>
+        </div>
         <?php
-
-        acf_render_field_wrap(
-            [
-                'label'        => __( 'Minimum Rows', 'acf-repeater-gallery-extended' ),
-                'instructions' => '',
-                'type'         => 'number',
-                'name'         => 'min',
-                'value'        => $field['min'] ?? 0,
-                'min'          => 0,
-                'step'         => 1,
-            ],
-            'tr'
-        );
-
-        acf_render_field_wrap(
-            [
-                'label'        => __( 'Maximum Rows', 'acf-repeater-gallery-extended' ),
-                'instructions' => __( 'Leave 0 for no limit.', 'acf-repeater-gallery-extended' ),
-                'type'         => 'number',
-                'name'         => 'max',
-                'value'        => $field['max'] ?? 0,
-                'min'          => 0,
-                'step'         => 1,
-            ],
-            'tr'
-        );
-
-        acf_render_field_wrap(
-            [
-                'label'        => __( 'Button Label', 'acf-repeater-gallery-extended' ),
-                'instructions' => '',
-                'type'         => 'text',
-                'name'         => 'button_label',
-                'value'        => $field['button_label'] ?? __( 'Add Row', 'acf-repeater-gallery-extended' ),
-            ],
-            'tr'
-        );
-
-        acf_render_field_wrap(
-            [
-                'label'        => __( 'Layout', 'acf-repeater-gallery-extended' ),
-                'instructions' => '',
-                'type'         => 'radio',
-                'name'         => 'layout',
-                'value'        => $field['layout'] ?? 'table',
-                'choices'      => [
-                    'table' => __( 'Table', 'acf-repeater-gallery-extended' ),
-                    'block' => __( 'Block', 'acf-repeater-gallery-extended' ),
-                    'row'   => __( 'Row', 'acf-repeater-gallery-extended' ),
-                ],
-                'layout'       => 'horizontal',
-            ],
-            'tr'
-        );
     }
 
     public function render_field( array $field ): void {
-        $rows      = is_array( $field['value'] ) ? $field['value'] : [];
-        $sub_fields = ! empty( $field['sub_fields'] ) ? $field['sub_fields'] : [];
-        // Merge in subfields defined via the field group settings editor.
-        $sub_fields = $this->ensure_sub_fields( $field, $sub_fields );
+        $rows       = is_array( $field['value'] ) ? $field['value'] : [];
+        $sub_fields = $this->resolve_sub_fields( $field );
         $button_label = ! empty( $field['button_label'] ) ? $field['button_label'] : __( 'Add Row', 'acf-repeater-gallery-extended' );
 
         $wrapper_class = 'arge-repeater arge-repeater--' . esc_attr( $field['layout'] ?? 'table' );
@@ -313,7 +300,7 @@ final class RepeaterField extends \acf_field {
     }
 
     public function load_value( $value, $post_id, array $field ): mixed {
-        $sub_fields = ! empty( $field['sub_fields'] ) ? $field['sub_fields'] : [];
+        $sub_fields = $this->resolve_sub_fields( $field );
         if ( empty( $sub_fields ) ) {
             return [];
         }
@@ -332,7 +319,7 @@ final class RepeaterField extends \acf_field {
     }
 
     public function update_value( $value, $post_id, array $field ): mixed {
-        $sub_fields = ! empty( $field['sub_fields'] ) ? $field['sub_fields'] : [];
+        $sub_fields = $this->resolve_sub_fields( $field );
 
         // Map posted subfield keys to subfield names for storage.
         $rows = $this->normalize_posted_rows( $value, $sub_fields );
@@ -437,7 +424,7 @@ final class RepeaterField extends \acf_field {
             return $value;
         }
 
-        $sub_fields = ! empty( $field['sub_fields'] ) ? $field['sub_fields'] : [];
+        $sub_fields = $this->resolve_sub_fields( $field );
         if ( empty( $sub_fields ) ) {
             return $value;
         }
@@ -494,18 +481,26 @@ final class RepeaterField extends \acf_field {
     }
 
     /**
-     * Parse editor_subfields JSON and return sub_fields array for render_field.
-     * Registers each with ACF so it renders and saves correctly.
+     * Resolve the effective subfields for every lifecycle method
+     * (render, load, update, format). Prefers sub_fields already present
+     * on the field config, falls back to definitions stored in the
+     * per-field option written by the settings editor.
      *
-     * @param array<string, mixed> $field       Repeater field config.
-     * @param array<int, array<string, mixed>> $existing   Already-loaded sub_fields (from database).
+     * @param array<string, mixed> $field Repeater field config.
      * @return array<int, array<string, mixed>>
      */
+    private function resolve_sub_fields( array $field ): array {
+        $existing = ! empty( $field['sub_fields'] ) && is_array( $field['sub_fields'] )
+            ? $field['sub_fields']
+            : [];
+
+        return $this->ensure_sub_fields( $field, $existing );
+    }
+
     /**
-     * Parse editor_subfields JSON and return sub_fields array for render_field.
-     * Reads from a dedicated option keyed by field key, not from the field
-     * config itself (ACF's save handler doesn't persist custom field settings
-     * through its data pipeline reliably).
+     * Build sub_fields from the dedicated option keyed by field key. Stored
+     * outside the field config because ACF's field-group save pipeline does
+     * not persist custom complex settings reliably.
      *
      * @param array<string, mixed> $field       Repeater field config.
      * @param array<int, array<string, mixed>> $existing   Already-loaded sub_fields (from database).

@@ -84,24 +84,46 @@ final class RepeaterField extends \acf_field {
                 </div>
                 <textarea name="acf_fields[<?php echo esc_attr( $field['key'] ); ?>][editor_subfields]"
                             class="arge-subfield-json"
+                            data-field-key="<?php echo esc_attr( $field['key'] ); ?>"
                             style="display:none"><?php echo esc_textarea( $subfields_json ); ?></textarea>
                 <script>
                 (function(){
                     var fieldKey = '<?php echo esc_js( $field['key'] ); ?>';
                     var nonce    = '<?php echo esc_js( wp_create_nonce( 'arge_subfields' ) ); ?>';
+
+                    // Find elements by data-attribute to avoid DOM-tree
+                    // issues caused by ACF wrapping our <tr><td> output
+                    // inside its own <tr><td> (invalid nesting).
                     var container = document.querySelector('.arge-subfield-list[data-field-key="'+fieldKey+'"]');
                     if(!container){ return; }
-                    var textarea = container.closest('td').querySelector('.arge-subfield-json');
+                    var textarea = document.querySelector('.arge-subfield-json[data-field-key="'+fieldKey+'"]');
+                    if(!textarea){ return; }
                     var items = container.querySelector('.arge-subfield-list__items');
+                    if(!items){ return; }
+
                     var defs = [];
                     try { defs = JSON.parse(textarea.value || '[]'); } catch(e){ defs = []; }
 
                     function render(){
-                        items.innerHTML = '';
+                        items.replaceChildren();
                         defs.forEach(function(d, i){
                             var li = document.createElement('li');
                             li.className = 'arge-subfield-item';
-                            li.innerHTML = '<strong>'+d.label+'</strong> <code>'+d.name+'</code> <em>('+d.type+')</em> <button type="button" class="button arge-subfield-remove" data-index="'+i+'">✕</button>';
+                            var strong = document.createElement('strong');
+                            strong.textContent = d.label;
+                            var code = document.createElement('code');
+                            code.textContent = d.name;
+                            var em = document.createElement('em');
+                            em.textContent = '('+d.type+')';
+                            var btn = document.createElement('button');
+                            btn.type = 'button';
+                            btn.className = 'button arge-subfield-remove';
+                            btn.dataset.index = i;
+                            btn.textContent = '✕';
+                            li.appendChild(strong);
+                            li.appendChild(code);
+                            li.appendChild(em);
+                            li.appendChild(btn);
                             items.appendChild(li);
                         });
                         textarea.value = JSON.stringify(defs);
@@ -135,15 +157,12 @@ final class RepeaterField extends \acf_field {
                         });
                     }
 
-                    var itemsContainer = container.querySelector('.arge-subfield-list__items');
-                    if (itemsContainer) {
-                        itemsContainer.addEventListener('click', function(e){
-                            var btn = e.target.closest('.arge-subfield-remove');
-                            if(!btn) return;
-                            defs.splice(parseInt(btn.dataset.index,10),1);
-                            render();
-                        });
-                    }
+                    items.addEventListener('click', function(e){
+                        var btn = e.target.closest('.arge-subfield-remove');
+                        if(!btn) return;
+                        defs.splice(parseInt(btn.dataset.index,10),1);
+                        render();
+                    });
 
                     render();
                 })();

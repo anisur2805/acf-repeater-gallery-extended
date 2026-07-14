@@ -59,4 +59,69 @@ final class RowRulesTest extends TestCase {
 
 		$this->assertSame( [['title' => 'A'], ['title' => 'C']], $removed );
 	}
+
+	public function test_fr_rep_5_duplicate_copies_row_and_shifts_later_rows(): void {
+		$rows       = $this->rows();
+		$duplicated = RowRules::duplicate( $rows, 0 );
+
+		$this->assertSame(
+			[
+				['title' => 'A'],
+				['title' => 'A'],
+				['title' => 'B'],
+				['title' => 'C'],
+			],
+			$duplicated
+		);
+	}
+
+	public function test_fr_rep_5_duplicate_at_last_index_appends(): void {
+		$rows       = $this->rows();
+		$duplicated = RowRules::duplicate( $rows, 2 );
+
+		$this->assertSame(
+			[
+				['title' => 'A'],
+				['title' => 'B'],
+				['title' => 'C'],
+				['title' => 'C'],
+			],
+			$duplicated
+		);
+	}
+
+	public function test_fr_rep_5_duplicate_is_a_deep_copy(): void {
+		$rows = [
+			[
+				'title' => 'A',
+				'tags'  => ['x', 'y'],
+			],
+		];
+
+		$duplicated = RowRules::duplicate( $rows, 0 );
+
+		// Mutating the nested array of the copy must not affect the original.
+		$duplicated[1]['tags'][] = 'z';
+
+		$this->assertSame( ['x', 'y'], $duplicated[0]['tags'] );
+		$this->assertSame( ['x', 'y', 'z'], $duplicated[1]['tags'] );
+	}
+
+	public function test_duplicate_rejects_out_of_range_index(): void {
+		$this->expectException( \InvalidArgumentException::class );
+		RowRules::duplicate( $this->rows(), 5 );
+	}
+
+	public function test_fr_rep_6_collapsed_label_returns_subfield_value(): void {
+		$label = RowRules::collapsedLabel( ['title' => 'Hello world'], 'title', 'Row 1' );
+
+		$this->assertSame( 'Hello world', $label );
+	}
+
+	public function test_fr_rep_6_collapsed_label_falls_back_when_empty(): void {
+		$this->assertSame( 'Row 2', RowRules::collapsedLabel( ['title' => ''], 'title', 'Row 2' ) );
+		$this->assertSame( 'Row 2', RowRules::collapsedLabel( ['title' => '   '], 'title', 'Row 2' ) );
+		$this->assertSame( 'Row 2', RowRules::collapsedLabel( [], 'title', 'Row 2' ) );
+		$this->assertSame( 'Row 2', RowRules::collapsedLabel( ['title' => ['not', 'scalar']], 'title', 'Row 2' ) );
+	}
 }

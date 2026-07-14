@@ -1,0 +1,74 @@
+.arge-clone {
+
+	&__header {
+		margin-bottom: 8px;
+	}
+
+	&__toggle {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		width: 100%;
+		padding: 8px 10px;
+		border: 1px solid #dcdcde;
+		border-radius: 4px;
+		background: #f6f7f7;
+		font-weight: 600;
+		text-align: left;
+		cursor: pointer;
+	}
+
+	&__caret {
+		width: 0;
+		height: 0;
+		border-top: 5px solid #50575e;
+		border-right: 4px solid transparent;
+		border-left: 4px solid transparent;
+	}
+
+	&__fields {
+		display: block;
+	}
+
+	&__empty {
+		margin: 0;
+		color: #646970;
+		font-style: italic;
+	}
+
+	&--group &__fields {
+		padding: 8px 12px;
+		border: 1px solid #dcdcde;
+		border-top: 0;
+		border-radius: 0 0 4px 4px;
+	}
+
+	&.is-collapsed &__fields {
+		display: none;
+	}
+
+	&.is-collapsed &__caret {
+		border-top: 4px solid transparent;
+		border-bottom: 4px solid transparent;
+		border-left: 5px solid #50575e;
+		border-right: 0;
+	}
+}
+
+.arge-clone-setting {
+	border-top: 1px solid #eaecf0;
+	padding: 16px 0 6px;
+	margin-top: 8px;
+
+	.arge-clone-targets__select {
+		width: 100%;
+		max-width: 480px;
+	}
+
+	.arge-clone-targets__status {
+		display: inline-block;
+		margin-top: 4px;
+		color: #646970;
+		font-style: italic;
+	}
+}

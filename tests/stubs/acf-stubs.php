@@ -120,6 +120,207 @@ if ( ! function_exists( 'get_field' ) ) {
     }
 }
 
+if ( ! function_exists( 'acf_get_form_data' ) ) {
+    /**
+     * @param string $name
+     * @return mixed
+     */
+    function acf_get_form_data( string $name ) {
+        return null;
+    }
+}
+
+if ( ! function_exists( 'acf_get_field_groups' ) ) {
+    /**
+     * @param array<string, mixed> $filter
+     * @return array<int, array<string, mixed>>
+     */
+    function acf_get_field_groups( array $filter = [] ): array {
+        return [];
+    }
+}
+
+if ( ! function_exists( 'acf_get_fields' ) ) {
+    /**
+     * @param array<string, mixed>|string|int $parent
+     * @return array<int, array<string, mixed>>
+     */
+    function acf_get_fields( $parent ): array {
+        return [];
+    }
+}
+
+if ( ! function_exists( 'acf_get_field' ) ) {
+    /**
+     * @param string|int $id
+     * @return array<string, mixed>|false
+     */
+    function acf_get_field( $id = 0 ) {
+        return false;
+    }
+}
+
+if ( ! function_exists( 'acf_get_loop' ) ) {
+    /**
+     * @param string      $i
+     * @param string|null $key
+     * @return array<string, mixed>|false|mixed
+     */
+    function acf_get_loop( string $i = 'active', ?string $key = null ) {
+        return false;
+    }
+}
+
+if ( ! class_exists( 'ACF_Location' ) ) {
+    /**
+     * ACF 6 location type base class (includes/locations/abstract-acf-location.php).
+     * Subclassed by ARGE\Options\OptionsPageLocation and registered with
+     * acf_register_location_type().
+     */
+    abstract class ACF_Location {
+
+        public string $name = '';
+        public string $label = '';
+        public string $category = 'post';
+        public bool $public = true;
+        public string $object_type = '';
+        public string $object_subtype = '';
+
+        public function initialize() {}
+
+        /**
+         * @param array<string, mixed> $rule
+         * @param array<string, mixed> $screen
+         * @param array<string, mixed> $field_group
+         * @return bool
+         */
+        public function match( $rule, $screen, $field_group ) {
+            return false;
+        }
+
+        /**
+         * @param array<string, mixed> $rule
+         * @return array<string, string>
+         */
+        public function get_values( $rule ) {
+            return [];
+        }
+
+        /**
+         * @param mixed                $value
+         * @param array<string, mixed> $rule
+         * @return bool
+         */
+        public function compare_to_rule( $value, $rule ) {
+            return false;
+        }
+    }
+}
+
+if ( ! function_exists( 'acf_register_location_type' ) ) {
+    /**
+     * @param class-string<ACF_Location> $class_name
+     * @return ACF_Location|false
+     */
+    function acf_register_location_type( string $class_name ) {
+        return false;
+    }
+}
+
+if ( ! function_exists( 'acf_get_location_type' ) ) {
+    /**
+     * @param string $name
+     * @return ACF_Location|null
+     */
+    function acf_get_location_type( string $name ): ?ACF_Location {
+        return null;
+    }
+}
+
+if ( ! function_exists( 'acf_form_data' ) ) {
+    /**
+     * @param array<string, mixed> $data
+     * @return void
+     */
+    function acf_form_data( array $data = [] ): void {}
+}
+
+if ( ! function_exists( 'acf_render_fields' ) ) {
+    /**
+     * @param array<int, array<string, mixed>> $fields
+     * @param int|string                       $post_id
+     * @param string                           $el
+     * @param string                           $instruction
+     * @return void
+     */
+    function acf_render_fields( array $fields, $post_id = 0, string $el = 'div', string $instruction = 'label' ): void {}
+}
+
+if ( ! function_exists( 'acf_save_post' ) ) {
+    /**
+     * @param int|string                $post_id
+     * @param array<string, mixed>|null $values
+     * @return bool
+     */
+    function acf_save_post( $post_id = 0, ?array $values = null ): bool {
+        return true;
+    }
+}
+
+if ( ! function_exists( 'acf_validate_save_post' ) ) {
+    /**
+     * @param bool $show_errors
+     * @return bool
+     */
+    function acf_validate_save_post( bool $show_errors = false ): bool {
+        return true;
+    }
+}
+
+if ( ! function_exists( 'acf_get_validation_errors' ) ) {
+    /**
+     * @return array<int, array<string, mixed>>|false
+     */
+    function acf_get_validation_errors() {
+        return false;
+    }
+}
+
+if ( ! function_exists( 'acf_setup_meta' ) ) {
+    /**
+     * Seed ACF's in-memory meta store for a post_id (includes/local-meta.php).
+     * Returns the flattened meta map — captured via a simulated save when $meta
+     * is field-key-keyed (a raw form POST), or $meta verbatim when it is already
+     * name-keyed. Used by ARGE\Blocks to resolve get_field() inside a block.
+     *
+     * @param array<string, mixed> $meta
+     * @param int|string           $post_id
+     * @param bool                 $is_main
+     * @return array<string, mixed>
+     */
+    function acf_setup_meta( array $meta = [], $post_id = 0, bool $is_main = false ): array {
+        return $meta;
+    }
+}
+
+if ( ! function_exists( 'acf_reset_meta' ) ) {
+    /**
+     * Remove a post_id from ACF's in-memory meta store.
+     *
+     * @param int|string $post_id
+     * @return void
+     */
+    function acf_reset_meta( $post_id = 0 ): void {}
+}
+
+if ( ! function_exists( 'acf_enqueue_scripts' ) ) {
+    /**
+     * @param array<string, mixed> $args
+     * @return void
+     */
+    function acf_enqueue_scripts( array $args = [] ): void {}
+}
+
 if ( ! defined( 'ACF_VERSION' ) ) {
     define( 'ACF_VERSION', '6.0' );
 }

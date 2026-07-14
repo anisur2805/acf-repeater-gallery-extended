@@ -1,0 +1,28 @@
+.arge-oembed {
+
+	&__url {
+		width: 100%;
+		max-width: 640px;
+	}
+
+	&__preview {
+		margin-top: 12px;
+		padding: 12px;
+		border: 1px solid #dcdcde;
+		border-radius: 4px;
+		background: #f6f7f7;
+
+		iframe,
+		embed,
+		video,
+		img {
+			max-width: 100%;
+		}
+	}
+
+	&__empty {
+		margin: 0;
+		color: #646970;
+		font-style: italic;
+	}
+}

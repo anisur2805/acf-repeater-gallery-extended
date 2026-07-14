@@ -15,6 +15,24 @@
 		}
 	}
 
+	&__controls {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		padding: 10px 12px;
+		border-bottom: 1px solid #dcdcde;
+		background: #f6f7f7;
+	}
+
+	&__controls-spacer {
+		flex: 1;
+	}
+
+	&__search {
+		min-width: 200px;
+		max-width: 320px;
+	}
+
 	&__row {
 		display: flex;
 		align-items: stretch;
@@ -27,6 +45,73 @@
 		&--dragging {
 			opacity: 0.5;
 		}
+
+		&.is-filtered-hidden {
+			display: none;
+		}
+
+		&.is-paged-hidden {
+			display: none;
+		}
+	}
+
+	&__row-main {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+	}
+
+	&__row-header {
+		display: flex;
+	}
+
+	&__row-toggle {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		width: 100%;
+		padding: 8px 16px;
+		margin: 0;
+		border: 0;
+		background: transparent;
+		cursor: pointer;
+		text-align: left;
+		font-size: 13px;
+		font-weight: 600;
+		color: #3c434a;
+
+		&:hover {
+			background: #f6f7f7;
+		}
+
+		&:focus-visible {
+			outline: 2px solid #2271b1;
+			outline-offset: -2px;
+		}
+	}
+
+	&__row-caret {
+		flex-shrink: 0;
+		width: 0;
+		height: 0;
+		border-left: 5px solid transparent;
+		border-right: 5px solid transparent;
+		border-top: 6px solid #787c82;
+		transition: transform 0.15s ease;
+	}
+
+	&__row-label {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	// Collapsed: rotate the caret to point right. The content-hiding rule
+	// lives at the very end of this block so it out-orders the lower-specificity
+	// layout selectors (no-descending-specificity).
+	&__row.is-collapsed &__row-caret {
+		transform: rotate(-90deg);
 	}
 
 	&__row-handle {
@@ -38,7 +123,7 @@
 		border-right: 1px solid #dcdcde;
 
 		&::before {
-			content: '\2059\2059';
+			content: "\2059\2059";
 			position: absolute;
 			top: 50%;
 			left: 50%;
@@ -82,10 +167,10 @@
 				}
 			}
 
-			input[type='text'],
-			input[type='number'],
-			input[type='email'],
-			input[type='url'],
+			input[type="text"],
+			input[type="number"],
+			input[type="email"],
+			input[type="url"],
 			select,
 			textarea {
 				width: 100%;
@@ -122,6 +207,25 @@
 		background: #f6f7f7;
 	}
 
+	&__pager {
+		display: flex;
+		align-items: center;
+		justify-content: flex-end;
+		gap: 10px;
+		padding: 8px 12px;
+		border-top: 1px solid #dcdcde;
+		background: #f6f7f7;
+
+		&[hidden] {
+			display: none;
+		}
+	}
+
+	&__page-status {
+		font-size: 12px;
+		color: #50575e;
+	}
+
 	// Layout: table — subfields side by side in a grid.
 	&--table &__row-content {
 		display: grid;
@@ -154,5 +258,12 @@
 				padding-top: 6px;
 			}
 		}
+	}
+
+	// Collapsed rows hide their editable content. Declared last so this
+	// higher-specificity selector does not precede the layout selectors above
+	// (stylelint no-descending-specificity).
+	&__row.is-collapsed &__row-content {
+		display: none;
 	}
 }

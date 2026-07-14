@@ -1,0 +1,242 @@
+.arge-flexible {
+	border: 1px solid #c3c4c7;
+	border-radius: 4px;
+	background: #fff;
+
+	&__empty {
+		margin: 0;
+		padding: 14px 16px;
+		color: #646970;
+		font-style: italic;
+	}
+
+	&__controls {
+		display: flex;
+		align-items: center;
+		justify-content: flex-end;
+		gap: 8px;
+		padding: 10px 12px;
+		border-bottom: 1px solid #dcdcde;
+		background: #f6f7f7;
+	}
+
+	&__rows {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		padding: 12px;
+
+		&:empty {
+			display: none;
+		}
+	}
+
+	&__row {
+		display: flex;
+		align-items: stretch;
+		border: 1px solid #dcdcde;
+		border-radius: 4px;
+		background: #fff;
+		box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+		overflow: hidden;
+
+		&--dragging {
+			opacity: 0.5;
+		}
+	}
+
+	&__row-handle {
+		position: relative;
+		flex-shrink: 0;
+		width: 28px;
+		cursor: grab;
+		background: #f6f7f7;
+		border-right: 1px solid #dcdcde;
+
+		&::before {
+			content: "\2059\2059";
+			position: absolute;
+			top: 50%;
+			left: 50%;
+			transform: translate(-50%, -50%) rotate(90deg);
+			color: #a7aaad;
+			font-size: 12px;
+			letter-spacing: 2px;
+			line-height: 1;
+		}
+
+		&:active {
+			cursor: grabbing;
+		}
+	}
+
+	&__row-main {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+	}
+
+	&__row-header {
+		display: flex;
+		border-bottom: 1px solid #f0f0f1;
+	}
+
+	&__row-toggle {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		width: 100%;
+		padding: 8px 16px;
+		margin: 0;
+		border: 0;
+		background: transparent;
+		cursor: pointer;
+		text-align: left;
+		font-size: 13px;
+		font-weight: 600;
+		color: #3c434a;
+
+		&:hover {
+			background: #f6f7f7;
+		}
+
+		&:focus-visible {
+			outline: 2px solid #2271b1;
+			outline-offset: -2px;
+		}
+	}
+
+	&__row-caret {
+		flex-shrink: 0;
+		width: 0;
+		height: 0;
+		border-left: 5px solid transparent;
+		border-right: 5px solid transparent;
+		border-top: 6px solid #787c82;
+		transition: transform 0.15s ease;
+	}
+
+	&__row-label {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	&__row-content {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+		padding: 14px 16px;
+
+		.acf-field {
+			margin: 0;
+			padding: 0;
+			border: none;
+
+			input[type="text"],
+			input[type="number"],
+			input[type="email"],
+			input[type="url"],
+			select,
+			textarea {
+				width: 100%;
+			}
+		}
+	}
+
+	&__row-actions {
+		display: flex;
+		flex-direction: column;
+		justify-content: flex-start;
+		gap: 4px;
+		flex-shrink: 0;
+		padding: 10px;
+		background: #f6f7f7;
+		border-left: 1px solid #dcdcde;
+
+		.button {
+			min-height: 28px;
+			line-height: 26px;
+			padding: 0 8px;
+		}
+	}
+
+	&__toolbar {
+		position: relative;
+		padding: 12px;
+		border-top: 1px solid #dcdcde;
+		background: #f6f7f7;
+	}
+
+	&__menu {
+		position: absolute;
+		z-index: 10;
+		bottom: 100%;
+		left: 12px;
+		min-width: 180px;
+		margin: 0 0 4px;
+		padding: 4px;
+		list-style: none;
+		background: #fff;
+		border: 1px solid #c3c4c7;
+		border-radius: 4px;
+		box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+
+		&[hidden] {
+			display: none;
+		}
+	}
+
+	&__menu-item {
+		display: block;
+		width: 100%;
+		padding: 6px 10px;
+		border: 0;
+		background: transparent;
+		cursor: pointer;
+		text-align: left;
+		font-size: 13px;
+		color: #2c3338;
+
+		&:hover:not([disabled]) {
+			background: #f0f0f1;
+		}
+
+		&[disabled] {
+			opacity: 0.5;
+			cursor: not-allowed;
+		}
+	}
+
+	// Table layout: the row's sub fields sit side by side.
+	&__row--table &__row-content {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+		align-items: start;
+	}
+
+	// Row layout: label left, input right.
+	&__row--row &__row-content {
+
+		.acf-field {
+			display: grid;
+			grid-template-columns: 160px 1fr;
+			gap: 12px;
+			align-items: start;
+		}
+	}
+
+	// Collapsed rows hide their editable content. Declared last so these
+	// higher-specificity selectors do not precede the layout selectors above
+	// (stylelint no-descending-specificity).
+	&__row.is-collapsed &__row-caret {
+		transform: rotate(-90deg);
+	}
+
+	&__row.is-collapsed &__row-content {
+		display: none;
+	}
+}

@@ -93,4 +93,69 @@ final class RowRules {
         unset( $rows[ $index ] );
         return array_values( $rows );
     }
+
+    /**
+     * Duplicate the row at $index into a new adjacent row ($index + 1),
+     * shifting all later rows down by one. The inserted row is a deep copy —
+     * it shares no array references with the source, so later mutation of one
+     * never leaks into the other.
+     *
+     * @param array<int, mixed> $rows  Existing rows.
+     * @param int               $index Index of the row to duplicate.
+     * @return array<int, mixed>
+     * @throws \InvalidArgumentException When index is invalid.
+     */
+    public static function duplicate( array $rows, int $index ): array {
+        if ( $index < 0 || $index >= count( $rows ) ) {
+            throw new \InvalidArgumentException( 'Row index out of range.' );
+        }
+
+        $copy = self::deepCopy( $rows[ $index ] );
+        array_splice( $rows, $index + 1, 0, [ $copy ] );
+
+        return array_values( $rows );
+    }
+
+    /**
+     * Resolve the label for a collapsed row: the value of the chosen subfield,
+     * or the supplied fallback (e.g. "Row 3") when that value is empty or not a
+     * usable scalar. Pure so it can be unit-tested without WordPress.
+     *
+     * @param array<string, mixed> $row      A single row of subfield values.
+     * @param string               $subfield Key (or name) of the labelling subfield.
+     * @param string               $fallback Fallback label when the value is empty.
+     * @return string
+     */
+    public static function collapsedLabel( array $row, string $subfield, string $fallback ): string {
+        $value = $row[ $subfield ] ?? '';
+
+        if ( ! is_scalar( $value ) ) {
+            return $fallback;
+        }
+
+        $value = trim( (string) $value );
+
+        return '' === $value ? $fallback : $value;
+    }
+
+    /**
+     * Recursively copy a value so no array references are shared with the
+     * source. Scalars and null are returned as-is; arrays are rebuilt element
+     * by element.
+     *
+     * @param mixed $value Value to copy.
+     * @return mixed
+     */
+    private static function deepCopy( $value ) {
+        if ( ! is_array( $value ) ) {
+            return $value;
+        }
+
+        $out = [];
+        foreach ( $value as $key => $item ) {
+            $out[ $key ] = self::deepCopy( $item );
+        }
+
+        return $out;
+    }
 }

@@ -20,6 +20,26 @@ module.exports = {
 			process.cwd(),
 			'assets/src/admin/gallery/GalleryApp.js'
 		),
+		'gallery-block': path.resolve(
+			process.cwd(),
+			'assets/src/block/editor.js'
+		),
+		'blocks-editor': path.resolve(
+			process.cwd(),
+			'assets/src/block/blocks-editor.js'
+		),
+		'oembed-admin': path.resolve(
+			process.cwd(),
+			'assets/src/admin/oembed/OEmbedApp.js'
+		),
+		'clone-admin': path.resolve(
+			process.cwd(),
+			'assets/src/admin/clone/CloneApp.js'
+		),
+		'flexible-admin': path.resolve(
+			process.cwd(),
+			'assets/src/admin/flexible/FlexibleApp.js'
+		),
 	},
 	output: {
 		...defaultConfig.output,

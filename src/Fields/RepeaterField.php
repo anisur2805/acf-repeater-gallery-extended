@@ -23,6 +23,7 @@ final class RepeaterField extends \acf_field {
             'button_label' => __( 'Add Row', 'acf-repeater-gallery-extended' ),
             'sub_fields'   => [],
             'collapsed'    => '',
+            'page_size'    => 0,
         ];
     }
 
@@ -57,6 +58,18 @@ final class RepeaterField extends \acf_field {
         acf_render_field_setting(
             $field,
             [
+                'label'        => __( 'Rows Per Page', 'acf-repeater-gallery-extended' ),
+                'instructions' => __( 'Paginate the editor when a repeater grows large. Leave 0 to show every row. Admin editing only — the saved value and frontend reads always stay complete.', 'acf-repeater-gallery-extended' ),
+                'type'         => 'number',
+                'name'         => 'page_size',
+                'min'          => 0,
+                'step'         => 1,
+            ]
+        );
+
+        acf_render_field_setting(
+            $field,
+            [
                 'label'        => __( 'Button Label', 'acf-repeater-gallery-extended' ),
                 'instructions' => '',
                 'type'         => 'text',
@@ -78,6 +91,32 @@ final class RepeaterField extends \acf_field {
                     'row'   => __( 'Row', 'acf-repeater-gallery-extended' ),
                 ],
                 'layout'       => 'horizontal',
+            ]
+        );
+
+        // Collapsed: pick the subfield whose value labels a collapsed row.
+        // Choices come from resolve_sub_fields() (the source of truth), keyed
+        // by subfield key to match the key-keyed raw rows used at render time.
+        $collapsed_choices = [];
+        foreach ( $this->resolve_sub_fields( $field ) as $sub_field ) {
+            $sub_key   = (string) ( $sub_field['key'] ?? '' );
+            $sub_label = (string) ( $sub_field['label'] ?? ( $sub_field['name'] ?? '' ) );
+            if ( '' === $sub_key ) {
+                continue;
+            }
+            $collapsed_choices[ $sub_key ] = '' === $sub_label ? $sub_key : $sub_label;
+        }
+
+        acf_render_field_setting(
+            $field,
+            [
+                'label'        => __( 'Collapsed', 'acf-repeater-gallery-extended' ),
+                'instructions' => __( 'Select a sub field to label rows when collapsed.', 'acf-repeater-gallery-extended' ),
+                'type'         => 'select',
+                'name'         => 'collapsed',
+                'choices'      => $collapsed_choices,
+                'allow_null'   => 1,
+                'ui'           => 1,
             ]
         );
 
@@ -220,9 +259,39 @@ final class RepeaterField extends \acf_field {
         $sub_fields = $this->resolve_sub_fields( $field );
         $button_label = ! empty( $field['button_label'] ) ? $field['button_label'] : __( 'Add Row', 'acf-repeater-gallery-extended' );
 
-        $wrapper_class = 'arge-repeater arge-repeater--' . esc_attr( $field['layout'] ?? 'table' );
+        $layout        = (string) ( $field['layout'] ?? 'table' );
+        $wrapper_class = 'arge-repeater arge-repeater--' . esc_attr( $layout );
+        $collapsed_key = (string) ( $field['collapsed'] ?? '' );
+        $page_size     = intval( $field['page_size'] ?? 0 );
 
-        printf( '<div class="%s" data-key="%s" data-min="%d" data-max="%d">', esc_attr( $wrapper_class ), esc_attr( $field['key'] ), intval( $field['min'] ), intval( $field['max'] ) );
+        printf(
+            '<div class="%s" data-key="%s" data-layout="%s" data-min="%d" data-max="%d" data-page-size="%d" data-collapsed="%s">',
+            esc_attr( $wrapper_class ),
+            esc_attr( $field['key'] ),
+            esc_attr( $layout ),
+            intval( $field['min'] ),
+            intval( $field['max'] ),
+            intval( $field['page_size'] ?? 0 ),
+            esc_attr( $collapsed_key )
+        );
+
+        // Top controls bar: client-side row filter + collapse/expand-all.
+        echo '<div class="arge-repeater__controls">';
+        printf(
+            '<input type="search" class="arge-repeater__search" placeholder="%s" aria-label="%s" />',
+            esc_attr__( 'Filter rows…', 'acf-repeater-gallery-extended' ),
+            esc_attr__( 'Filter rows', 'acf-repeater-gallery-extended' )
+        );
+        echo '<span class="arge-repeater__controls-spacer"></span>';
+        printf(
+            '<button type="button" class="button arge-repeater__collapse-all" aria-label="%1$s">%1$s</button>',
+            esc_html__( 'Collapse all', 'acf-repeater-gallery-extended' )
+        );
+        printf(
+            '<button type="button" class="button arge-repeater__expand-all" aria-label="%1$s">%1$s</button>',
+            esc_html__( 'Expand all', 'acf-repeater-gallery-extended' )
+        );
+        echo '</div>';
 
         echo '<div class="arge-repeater__rows" role="list" aria-label="' . esc_attr__( 'Repeater rows', 'acf-repeater-gallery-extended' ) . '">';
 
@@ -231,6 +300,13 @@ final class RepeaterField extends \acf_field {
         }
 
         echo '</div>';
+
+        // Pager container — populated client-side when Rows Per Page is set.
+        // All rows stay in the DOM (and POST) so nothing is truncated on save;
+        // pagination only toggles visibility. See decisions/0005.
+        if ( $page_size > 0 ) {
+            echo '<div class="arge-repeater__pager" role="navigation" aria-label="' . esc_attr__( 'Repeater rows pagination', 'acf-repeater-gallery-extended' ) . '"></div>';
+        }
 
         echo '<template id="arge-repeater-row-template-' . esc_attr( $field['key'] ) . '">';
         $this->render_row( $field, $sub_fields, [], '__INDEX__' );
@@ -262,13 +338,35 @@ final class RepeaterField extends \acf_field {
             is_int( $index ) ? $index + 1 : ''
         );
 
+        // Collapsed-label: value of the chosen subfield, else "Row N".
+        // Resolver is pure (RowRules) so this stays thin glue.
+        $collapsed_key   = (string) ( $field['collapsed'] ?? '' );
+        $collapse_active = '' !== $collapsed_key;
+        $label_text      = $collapse_active
+            ? RowRules::collapsedLabel( $row, $collapsed_key, $row_label )
+            : $row_label;
+
         printf(
-            '<div class="arge-repeater__row" role="listitem" data-index="%s" aria-label="%s">',
+            '<div class="arge-repeater__row%s" role="listitem" data-index="%s" aria-label="%s">',
+            $collapse_active ? ' is-collapsed' : '',
             esc_attr( (string) $index ),
             esc_attr( $row_label )
         );
 
         echo '<div class="arge-repeater__row-handle" draggable="true" aria-hidden="true"></div>';
+
+        echo '<div class="arge-repeater__row-main">';
+
+        // Collapse header — toggle exposes/hides the row content and shows the
+        // collapsed label. Always present so collapse/expand-all is available.
+        echo '<div class="arge-repeater__row-header">';
+        printf(
+            '<button type="button" class="arge-repeater__row-toggle" aria-expanded="%s" aria-label="%s"><span class="arge-repeater__row-caret" aria-hidden="true"></span><span class="arge-repeater__row-label">%s</span></button>',
+            $collapse_active ? 'false' : 'true',
+            esc_attr__( 'Toggle row', 'acf-repeater-gallery-extended' ),
+            esc_html( $label_text )
+        );
+        echo '</div>';
 
         echo '<div class="arge-repeater__row-content">';
         foreach ( $sub_fields as $sub_field ) {
@@ -279,7 +377,14 @@ final class RepeaterField extends \acf_field {
         }
         echo '</div>';
 
+        echo '</div>';
+
         echo '<div class="arge-repeater__row-actions">';
+        printf(
+            '<button type="button" class="button arge-repeater__duplicate-row" aria-label="%s">%s</button>',
+            esc_attr__( 'Duplicate row', 'acf-repeater-gallery-extended' ),
+            esc_html__( 'Duplicate', 'acf-repeater-gallery-extended' )
+        );
         printf(
             '<button type="button" class="button arge-repeater__move-up" aria-label="%s">%s</button>',
             esc_attr__( 'Move row up', 'acf-repeater-gallery-extended' ),
@@ -468,14 +573,25 @@ final class RepeaterField extends \acf_field {
         // name-keyed rows with each value run through the subfield's own
         // format_value — matching ACF Pro's repeater output.
         $formatted = [];
-        foreach ( $value as $row ) {
+        foreach ( $value as $i => $row ) {
             if ( ! is_array( $row ) ) {
                 continue;
             }
             $out = [];
             foreach ( $sub_fields as $sub_field ) {
-                $raw = $row[ $sub_field['key'] ] ?? $row[ $sub_field['name'] ] ?? null;
-                $out[ $sub_field['name'] ] = acf_format_value( $raw, $post_id, $sub_field );
+                $name = (string) $sub_field['name'];
+                $raw  = $row[ $sub_field['key'] ] ?? $row[ $name ] ?? null;
+
+                // acf_format_value() memoizes per "{$post_id}:{$field_name}:formatted",
+                // so every row must present the subfield under its own row-scoped meta
+                // name — otherwise row 0's formatted value is served for every later
+                // row (and leaks to any other field of the same name on this post).
+                // ACF Pro's repeater and ACF core's own get_row_sub_field() both
+                // rename the subfield to exactly this "{field}_{i}_{sub}" meta key,
+                // which also means the two paths share one cache entry per cell.
+                $sub_field['name'] = "{$field['name']}_{$i}_{$name}";
+
+                $out[ $name ] = acf_format_value( $raw, $post_id, $sub_field );
             }
             $formatted[] = $out;
         }

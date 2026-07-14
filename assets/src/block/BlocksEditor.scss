@@ -1,0 +1,30 @@
+/**
+ * Editor styles for arge_register_block_type() blocks (Slice D2).
+ *
+ * ACF's own field CSS (acf-input) styles the form itself; these rules only give
+ * it room to breathe inside a block and style the notice / render fallback.
+ */
+
+.arge-block-form {
+	padding: 12px;
+	border: 1px dashed #c3c4c7;
+	border-radius: 2px;
+	background: #fff;
+
+	.acf-block-fields {
+		max-width: 100%;
+	}
+}
+
+.arge-block-form__notice {
+	margin: 0 0 8px;
+	color: #646970;
+	font-style: italic;
+}
+
+.arge-block-notice {
+	padding: 12px;
+	border-left: 4px solid #d63638;
+	background: #fcf0f1;
+	color: #1d2327;
+}

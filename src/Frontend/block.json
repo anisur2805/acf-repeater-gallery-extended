@@ -1,0 +1,35 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 2,
+	"name": "arge/gallery",
+	"version": "0.6.0",
+	"title": "ACF Gallery (Extended)",
+	"category": "media",
+	"icon": "format-gallery",
+	"description": "Render a Gallery (Extended) field of the current post through the shared gallery renderer.",
+	"keywords": [ "acf", "gallery", "images" ],
+	"textdomain": "acf-repeater-gallery-extended",
+	"supports": {
+		"html": false,
+		"align": [ "wide", "full" ]
+	},
+	"editorScript": "arge-gallery-editor",
+	"attributes": {
+		"field": {
+			"type": "string",
+			"default": ""
+		},
+		"columns": {
+			"type": "number",
+			"default": 3
+		},
+		"lightbox": {
+			"type": "boolean",
+			"default": false
+		},
+		"size": {
+			"type": "string",
+			"default": "large"
+		}
+	}
+}

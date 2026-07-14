@@ -69,6 +69,111 @@ function arge_render_gallery( string $field_name, array $args = [] ): string {
 }
 
 /**
+ * Register an ACF options page (Slice D1).
+ *
+ * Mirrors acf_add_options_page(). Call it from a theme's functions.php:
+ *
+ *     arge_add_options_page( [
+ *         'page_title' => 'Site Settings',
+ *         'menu_slug'  => 'site-settings',
+ *         'capability' => 'manage_options',
+ *     ] );
+ *
+ * Then assign a field group to it (location rule "Options Page") and read the
+ * values anywhere with get_field( 'field_name', 'option' ).
+ *
+ * @param array<string, mixed> $args page_title, menu_title, menu_slug, capability,
+ *                                   position, icon_url, parent_slug, redirect.
+ * @return array<string, mixed> The normalized page.
+ */
+function arge_add_options_page( array $args = [] ): array {
+    return \ARGE\Options\OptionsPageRegistry::instance()->add( $args );
+}
+
+/**
+ * Register an ACF options sub-page (Slice D1).
+ *
+ * Mirrors acf_add_options_sub_page(). With no `parent_slug`, the page is nested
+ * under the first registered top-level options page.
+ *
+ * @param array<string, mixed> $args Same args as arge_add_options_page().
+ * @return array<string, mixed> The normalized page.
+ */
+function arge_add_options_sub_page( array $args = [] ): array {
+    return \ARGE\Options\OptionsPageRegistry::instance()->add( $args, true );
+}
+
+/**
+ * Every registered options page, keyed by menu slug.
+ *
+ * @return array<string, array<string, mixed>>
+ */
+function arge_get_options_pages(): array {
+    return \ARGE\Options\OptionsPageRegistry::instance()->all();
+}
+
+/**
+ * Register an ACF block (Slice D2).
+ *
+ * Mirrors acf_register_block_type(). Call it from a theme's functions.php:
+ *
+ *     add_action( 'init', function () {
+ *         arge_register_block_type( [
+ *             'name'            => 'testimonial',       // becomes arge/testimonial
+ *             'title'           => 'Testimonial',
+ *             'description'     => 'A customer testimonial.',
+ *             'category'        => 'widgets',
+ *             'icon'            => 'format-quote',
+ *             'keywords'        => [ 'quote', 'review' ],
+ *             'mode'            => 'preview',           // auto | preview | edit
+ *             'render_template' => 'blocks/testimonial.php', // relative to the theme
+ *         ] );
+ *     }, 5 );
+ *
+ * Then create a field group whose location rule is `Block` = `arge/testimonial`.
+ * Inside the template, the field group's fields belong to THAT block instance:
+ *
+ *     // blocks/testimonial.php
+ *     <blockquote class="<?php echo esc_attr( $block['className'] ); ?>">
+ *         <p><?php the_field( 'quote' ); ?></p>
+ *         <cite><?php echo esc_html( (string) get_field( 'author' ) ); ?></cite>
+ *     </blockquote>
+ *
+ * The template receives `$block` (id, name, data, mode, align, className, anchor,
+ * is_preview), `$content`, `$is_preview` and `$post_id`. It is theme-author PHP
+ * and runs as-is — escaping its own output is the template's responsibility, as
+ * in ACF Pro.
+ *
+ * Values live in the block's attributes (post content), never in post meta.
+ * See decisions/0013 for the get_field() resolution mechanism.
+ *
+ * @param array<string, mixed> $args name, title, description, category, icon,
+ *                                   keywords, post_types, mode, align, supports,
+ *                                   render_template | render_callback,
+ *                                   enqueue_style, enqueue_script, enqueue_assets,
+ *                                   example.
+ * @return array<string, mixed>|false The normalized block, or false when the args
+ *                                    are unusable (a _doing_it_wrong() is raised).
+ */
+function arge_register_block_type( array $args = [] ) {
+    try {
+        return \ARGE\Blocks\BlockRegistry::instance()->add( $args );
+    } catch ( InvalidArgumentException $e ) {
+        _doing_it_wrong( __FUNCTION__, esc_html( $e->getMessage() ), '0.11.0' );
+        return false;
+    }
+}
+
+/**
+ * Every registered block, keyed by qualified block name.
+ *
+ * @return array<string, array<string, mixed>>
+ */
+function arge_get_blocks(): array {
+    return \ARGE\Blocks\BlockRegistry::instance()->all();
+}
+
+/**
  * Check whether ACF (free) >= 6.0 is active.
  *
  * @return bool
@@ -151,11 +256,28 @@ register_deactivation_hook( ARGE_PLUGIN_FILE, 'arge_deactivate' );
  */
 function arge_uninstall(): void {
     global $wpdb;
-    // Remove plugin options only; never delete post meta field values.
+
+    // Remove plugin CONFIG options only. Never post meta field values, and never
+    // options-page field values (Slice D1): ACF names those `options_{field_name}`
+    // and `_options_{field_name}`, which cannot match any prefix below — every
+    // prefix here starts with the literal `arge_`. The underscores are escaped
+    // with esc_like() so the SQL LIKE `_` wildcard cannot widen the match
+    // (`arge_` would otherwise also match e.g. `argeX…`). See decisions/0012.
     delete_option( 'arge_version' );
-    // Clean up all per-field subfield definition options.
-    $wpdb->query(
-        "DELETE FROM {$wpdb->options} WHERE option_name LIKE 'arge_repeater_subfields_%'"
-    );
+
+    $config_prefixes = [
+        'arge_repeater_subfields_', // Per-field repeater subfield definitions.
+        'arge_clone_targets_',      // Per-field clone target selections.
+        'arge_flexible_layouts_',   // Per-field flexible content layout definitions.
+    ];
+
+    foreach ( $config_prefixes as $prefix ) {
+        $wpdb->query(
+            $wpdb->prepare(
+                "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name from $wpdb.
+                $wpdb->esc_like( $prefix ) . '%'
+            )
+        );
+    }
 }
 register_uninstall_hook( ARGE_PLUGIN_FILE, 'arge_uninstall' );

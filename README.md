@@ -28,7 +28,7 @@ The plugin self-deactivates with an admin notice if ACF is missing or incompatib
 - Gallery bulk operations: select images (or all) and apply a caption, alt text, and/or link across them in one action via a nonce + capability guarded endpoint that checks `edit_post` per attachment and returns a per-image success/failure report; deterministic bulk sort (filename/date/reverse) backed by the pure `Gallery\MetadataBatch`.
 - Dynamic `arge/gallery` Gutenberg block: a server-rendered block renders a Gallery (Extended) field of the current post through the same `arge_render_gallery()` → `GalleryRenderer` code path as the template function and shortcode (identical output, no duplicate markup). Block attributes (field name, columns, lightbox, image size) are edited in an Inspector panel with a live server-side preview; the block renders empty when the field is empty.
 - `oEmbed (Extended)` field type: embeds a URL's rich media via WordPress's native oEmbed. It stores the raw provider URL (so `get_field()` returns the URL and the formatted value returns the provider embed HTML via `wp_oembed_get()`), with configurable embed width/height, malformed-URL validation, and a live admin preview refreshed on blur through a nonce + capability guarded endpoint.
-- `Clone (Extended)` field type: reuse existing field groups and/or individual fields inside another field group. Targets are picked in the field settings and saved instantly to a per-field option via a nonce + capability guarded endpoint. `Group` display renders the cloned fields in a labelled, collapsible group; `Seamless` renders them inline. Optional label and name prefixing. Cloned values are **always** stored self-contained under `{clone_field_name}_{cloned_sub_name}` (plus ACF-style reference keys), so a clone can never overwrite a real field's value — see the note below.
+- `Clone (Extended)` field type: reuse existing field groups and/or individual fields inside another field group. Targets are picked in the field settings and saved instantly to a per-field option via a nonce + capability guarded endpoint. `Group` display renders the cloned fields in a labelled, collapsible group; `Seamless` renders them inline — and with "Prefix Field Names" off, also **stores** them unprefixed as parent-level siblings, so a plain `get_field( 'sub_name' )` works (ACF Pro seamless parity). Every other combination stores self-contained under `{clone_field_name}_{cloned_sub_name}` (plus ACF-style reference keys), so a clone can never overwrite a real field's value — see the note below.
 - `Flexible Content (Extended)` field type: a repeater whose rows can each use a different named **layout**, each layout owning its own sub fields, display mode, and min/max. Add Row picks a layout from a menu; rows reorder (drag or keyboard), collapse/expand, duplicate, and remove. Storage matches ACF Pro, so `have_rows()`, `get_row_layout()`, and `get_sub_field()` work unchanged in templates — see below.
 - **Options Pages:** register extra admin pages with `arge_add_options_page()` / `arge_add_options_sub_page()` whose field values are stored globally in `wp_options` and read with `get_field( 'x', 'option' )` — see below.
 - **ACF Blocks:** register a Gutenberg block from a PHP config plus a render template with `arge_register_block_type()`, bind an ACF field group to it with the **Block** location rule, and read the block instance's own values with `get_field()` inside the template. No React required — see below (including the honest list of gaps vs ACF Pro).
@@ -36,10 +36,9 @@ The plugin self-deactivates with an admin notice if ACF is missing or incompatib
 - Integration tests for field registration and repeater save/load/validation.
 - PHPCS, PHPStan, PHPUnit, and GitHub Actions CI scaffolding.
 
-### Reading a Clone (Extended) value — and the seamless limitation
+### Reading a Clone (Extended) value
 
-Cloned values are stored under meta keys prefixed with the clone field's name, in
-**both** display modes, and are read through the clone field itself:
+The clone field always returns the assembled array:
 
 ```php
 $hero = get_field( 'hero' );   // clone field named "hero"
@@ -47,13 +46,20 @@ echo $hero['hero_title'];      // "Prefix Field Names" on  (default)
 echo $hero['title'];           // "Prefix Field Names" off
 ```
 
-`Seamless` is a **render-only** display mode: the cloned fields are shown inline
-(as if they were direct fields of the parent group), but their values are still
-stored prefixed, so `get_field( 'title' )` does **not** resolve a cloned field as a
-parent-level sibling. Full seamless value-merging (unprefixed top-level storage)
-was deliberately deferred rather than half-implemented, because a subtly wrong
-version risks overwriting or orphaning real field values. See
-`decisions/0010-clone-modes-and-storage.md`.
+Storage follows the display mode and the "Prefix Field Names" setting
+(`decisions/0010-clone-modes-and-storage.md`, amended by Slice E1):
+
+- **Group display, or "Prefix Field Names" on:** values are stored
+  self-contained under `{clone_name}_{sub_name}` (plus the ACF-style `_`-prefixed
+  reference key), so the clone can never overwrite a real field's value.
+- **Seamless display with "Prefix Field Names" off:** values are stored
+  **unprefixed** as parent-level siblings (`{sub_name}` + `_{sub_name}`), so a
+  plain `get_field( 'title' )` resolves the cloned value exactly like ACF Pro
+  seamless. Two caveats, both matching ACF Pro: if a real field on the same
+  screen shares a cloned subfield's name, the two write to the same meta row and
+  the last save wins; keep "Prefix Field Names" on to avoid it. Values saved
+  under the old prefixed keys (before switching modes) remain readable — reads
+  fall back to the prefixed key, and old meta is never deleted.
 
 Repeater (Extended) and Clone (Extended) fields cannot be cloned.
 

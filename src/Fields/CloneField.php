@@ -15,9 +15,13 @@ use ARGE\Cloner\CloneConfig;
  * resolve_clone_fields() reads that option and is the single source of truth for
  * EVERY value-lifecycle method (render / load / update / format).
  *
- * Storage is always self-contained and prefixed — cloned values are stored under
- * `{clone_field_name}_{sub_field_name}` on the edited post, in both display
- * modes. `seamless` is a render-only display mode. See decisions/0010.
+ * Storage (decisions/0010, amended by Slice E1): cloned values are stored
+ * self-contained and prefixed — `{clone_field_name}_{sub_field_name}` on the
+ * edited post — EXCEPT in Seamless display mode with "Prefix Field Names" off,
+ * where they are stored UNPREFIXED as parent-level siblings (`{sub_name}` +
+ * `_{sub_name}`), so a plain `get_field( 'sub_name' )` resolves them like ACF
+ * Pro seamless. Reads fall back from the unprefixed key to the historical
+ * prefixed key (mode switches stay readable); old meta is never deleted.
  */
 final class CloneField extends \acf_field {
 
@@ -50,7 +54,7 @@ final class CloneField extends \acf_field {
 			$field,
 			[
 				'label'        => __( 'Display', 'acf-repeater-gallery-extended' ),
-				'instructions' => __( 'Group renders the cloned fields inside a labelled group. Seamless renders them inline, as if they were direct fields of this field group. Values are stored the same way in both modes.', 'acf-repeater-gallery-extended' ),
+				'instructions' => __( 'Group renders the cloned fields inside a labelled group. Seamless renders them inline, as if they were direct fields of this field group; with "Prefix Field Names" off, seamless also stores the values under their own names, like real parent fields.', 'acf-repeater-gallery-extended' ),
 				'type'         => 'radio',
 				'name'         => 'display',
 				'choices'      => [
@@ -76,7 +80,7 @@ final class CloneField extends \acf_field {
 			$field,
 			[
 				'label'        => __( 'Prefix Field Names', 'acf-repeater-gallery-extended' ),
-				'instructions' => __( 'Expose cloned values under "{this name}_{cloned name}" in the formatted value. Turn off to expose them under their own name. Storage is always prefixed either way.', 'acf-repeater-gallery-extended' ),
+				'instructions' => __( 'Expose cloned values under "{this name}_{cloned name}" in the formatted value. Turn off to expose them under their own name. In Seamless display, turning this off also stores the values unprefixed, so get_field( \'cloned name\' ) resolves them directly.', 'acf-repeater-gallery-extended' ),
 				'type'         => 'true_false',
 				'name'         => 'prefix_name',
 				'ui'           => 1,
@@ -237,7 +241,8 @@ final class CloneField extends \acf_field {
 	}
 
 	/**
-	 * Load the cloned values from their prefixed meta keys. Routed through
+	 * Load the cloned values from their storage meta keys (prefixed, or
+	 * unprefixed in seamless-unprefixed mode). Routed through
 	 * resolve_clone_fields() so the option stays the single source of truth.
 	 *
 	 * Returns an array keyed by cloned subfield KEY (matching the repeater's raw
@@ -254,12 +259,23 @@ final class CloneField extends \acf_field {
 			return [];
 		}
 
-		$field_name = (string) ( $field['name'] ?? '' );
-		$loaded     = [];
+		$field_name  = (string) ( $field['name'] ?? '' );
+		$mode        = CloneConfig::resolveMode( $field );
+		$prefix_name = CloneConfig::prefixName( $field );
+		$loaded      = [];
 
 		foreach ( $sub_fields as $sub_field ) {
-			$meta_key = CloneConfig::prefixedName( $field_name, (string) $sub_field['name'] );
+			$sub_name = (string) $sub_field['name'];
+			$meta_key = CloneConfig::storageName( $field_name, $sub_name, $mode, $prefix_name );
 			$raw      = get_post_meta( $post_id, $meta_key, true );
+
+			// Migration-safe read (decisions/0010, E1 amendment): after a switch to
+			// seamless-unprefixed storage, values saved under the historical
+			// prefixed key stay readable. Old meta is never deleted.
+			$legacy = CloneConfig::legacyStorageName( $field_name, $sub_name, $mode, $prefix_name );
+			if ( null !== $legacy && ! metadata_exists( 'post', (int) $post_id, $meta_key ) ) {
+				$raw = get_post_meta( $post_id, $legacy, true );
+			}
 
 			// Run the value through ACF's load_value filter chain so each cloned
 			// field type normalizes its own stored value (the mirror image of the
@@ -272,9 +288,10 @@ final class CloneField extends \acf_field {
 	}
 
 	/**
-	 * Store each cloned value under its prefixed meta key. Values arrive keyed by
-	 * cloned subfield key (admin POST) or by subfield name / prefixed name
-	 * (programmatic update_field).
+	 * Store each cloned value under its storage meta key — prefixed, or the
+	 * plain subfield name in seamless-unprefixed mode (decisions/0010, E1).
+	 * Values arrive keyed by cloned subfield key (admin POST) or by subfield
+	 * name / prefixed name (programmatic update_field).
 	 *
 	 * @param mixed                $value   Posted value.
 	 * @param int|string           $post_id Post id.
@@ -287,17 +304,20 @@ final class CloneField extends \acf_field {
 			return 0;
 		}
 
-		$posted     = is_array( $value ) ? $value : [];
-		$field_name = (string) ( $field['name'] ?? '' );
-		$stored     = 0;
+		$posted      = is_array( $value ) ? $value : [];
+		$field_name  = (string) ( $field['name'] ?? '' );
+		$mode        = CloneConfig::resolveMode( $field );
+		$prefix_name = CloneConfig::prefixName( $field );
+		$unprefixed  = CloneConfig::storesUnprefixed( $mode, $prefix_name );
+		$stored      = 0;
 
 		foreach ( $sub_fields as $sub_field ) {
 			$sub_key  = (string) $sub_field['key'];
 			$sub_name = (string) $sub_field['name'];
-			$meta_key = CloneConfig::prefixedName( $field_name, $sub_name );
+			$meta_key = CloneConfig::storageName( $field_name, $sub_name, $mode, $prefix_name );
 
 			$raw = null;
-			foreach ( [ $sub_key, $sub_name, $meta_key ] as $candidate ) {
+			foreach ( [ $sub_key, $sub_name, CloneConfig::prefixedName( $field_name, $sub_name ) ] as $candidate ) {
 				if ( array_key_exists( $candidate, $posted ) ) {
 					$raw = $posted[ $candidate ];
 					break;
@@ -305,8 +325,15 @@ final class CloneField extends \acf_field {
 			}
 
 			if ( null === $raw ) {
-				delete_post_meta( $post_id, $meta_key );
-				delete_post_meta( $post_id, '_' . $meta_key );
+				// Prefixed storage owns its meta namespace, so an un-posted
+				// subfield's rows can be cleared. Unprefixed (seamless) storage
+				// shares the post's top-level namespace with real fields — never
+				// delete there: a real sibling of the same name may own the row,
+				// and a save must never drop values the user didn't edit.
+				if ( ! $unprefixed ) {
+					delete_post_meta( $post_id, $meta_key );
+					delete_post_meta( $post_id, '_' . $meta_key );
+				}
 				continue;
 			}
 

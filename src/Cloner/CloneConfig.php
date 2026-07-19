@@ -132,8 +132,9 @@ final class CloneConfig {
 
 	/**
 	 * Whether cloned field NAMES are prefixed with the clone field's name in the
-	 * formatted (template-facing) value. Storage is always prefixed — see
-	 * decisions/0010.
+	 * formatted (template-facing) value. In Seamless display mode, turning this
+	 * off also switches STORAGE to unprefixed parent-level meta — see
+	 * storesUnprefixed() and decisions/0010 (amended by Slice E1).
 	 *
 	 * @param array<string, mixed> $field Field config.
 	 * @return bool
@@ -182,6 +183,62 @@ final class CloneConfig {
 	 */
 	public static function outputName( string $clone_name, string $sub_name, bool $prefix ): string {
 		return $prefix ? self::prefixedName( $clone_name, $sub_name ) : trim( $sub_name );
+	}
+
+	/**
+	 * Whether cloned values are stored UNPREFIXED as parent-level siblings of
+	 * the clone field (ACF Pro seamless parity). Only Seamless display with
+	 * "Prefix Field Names" OFF stores unprefixed; every other combination keeps
+	 * the self-contained prefixed storage (decisions/0010, amended by E1).
+	 *
+	 * @param string $mode        Display mode (MODE_GROUP / MODE_SEAMLESS).
+	 * @param bool   $prefix_name The "Prefix Field Names" flag.
+	 * @return bool
+	 */
+	public static function storesUnprefixed( string $mode, bool $prefix_name ): bool {
+		return self::MODE_SEAMLESS === $mode && ! $prefix_name;
+	}
+
+	/**
+	 * The meta key a cloned subfield's value is stored under for a given display
+	 * mode + prefix flag: the plain subfield name for seamless-unprefixed
+	 * storage, `{clone}_{sub}` otherwise. The reference row is always the same
+	 * key with a leading underscore.
+	 *
+	 * @param string $clone_name  Clone field name.
+	 * @param string $sub_name    Cloned subfield name.
+	 * @param string $mode        Display mode (MODE_GROUP / MODE_SEAMLESS).
+	 * @param bool   $prefix_name The "Prefix Field Names" flag.
+	 * @return string
+	 */
+	public static function storageName( string $clone_name, string $sub_name, string $mode, bool $prefix_name ): string {
+		return self::storesUnprefixed( $mode, $prefix_name )
+			? trim( $sub_name )
+			: self::prefixedName( $clone_name, $sub_name );
+	}
+
+	/**
+	 * Legacy meta key to consult when the primary storage key has no row — the
+	 * migration-safe read after a switch to seamless-unprefixed mode (values
+	 * saved under the historical always-prefixed key stay readable; old meta is
+	 * never deleted). Null when there is nothing to fall back to: prefixed
+	 * storage never falls back (reading an unprefixed key there could pick up a
+	 * REAL sibling field's value), and a blank clone name makes both keys equal.
+	 *
+	 * @param string $clone_name  Clone field name.
+	 * @param string $sub_name    Cloned subfield name.
+	 * @param string $mode        Display mode (MODE_GROUP / MODE_SEAMLESS).
+	 * @param bool   $prefix_name The "Prefix Field Names" flag.
+	 * @return string|null
+	 */
+	public static function legacyStorageName( string $clone_name, string $sub_name, string $mode, bool $prefix_name ): ?string {
+		if ( ! self::storesUnprefixed( $mode, $prefix_name ) ) {
+			return null;
+		}
+
+		$legacy = self::prefixedName( $clone_name, $sub_name );
+
+		return $legacy === trim( $sub_name ) ? null : $legacy;
 	}
 
 	/**

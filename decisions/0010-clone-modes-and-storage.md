@@ -1,7 +1,8 @@
 # 0010 — Clone field: display modes, prefixed storage, and the seamless limitation
 
-Status: accepted
-Slice: C2 (FR-CLONE)
+Status: accepted — **amended 2026-07-19 by Slice E1** (Decision 2's render-only
+limitation is closed; see the Amendment section at the end)
+Slice: C2 (FR-CLONE); amended by E1
 Date: 2026-07-13
 
 ## Context
@@ -44,6 +45,9 @@ means adding, removing, or re-targeting a clone never rewrites data belonging to
 another field. This is exactly ACF Pro's *prefixed* clone storage.
 
 ## Decision 2 — `seamless` is a render-only display mode in this slice
+
+> **Superseded by the E1 amendment below** — seamless value-merge is now
+> implemented. The text is kept for the historical record.
 
 `display = group` renders the cloned fields inside a labelled, collapsible group.
 `display = seamless` renders exactly the same fields **inline**, with no group
@@ -110,5 +114,61 @@ itself, so a field group that *contains* the clone field is still a legal target
   migration.
 - A future slice can add true seamless storage (top-level unprefixed meta) as an
   opt-in, additive mode with a migration path; nothing here blocks that.
+  *(Done — see the E1 amendment below.)*
 - Naming: `Clone` is a PHP reserved word, so the pure class lives in
   `ARGE\Cloner\CloneConfig` (`src/Cloner/`).
+
+## Amendment (Slice E1, 2026-07-19) — seamless value-merge implemented
+
+Decision 2's deferral is closed. Seamless mode now merges values, ACF Pro-style.
+
+### Storage rule (one combination changes; everything else is untouched)
+
+| Display    | Prefix Field Names | Storage meta keys                              |
+| ---------- | ------------------ | ---------------------------------------------- |
+| Group      | on **or** off      | `{clone}_{sub}` + `_{clone}_{sub}` (unchanged) |
+| Seamless   | on                 | `{clone}_{sub}` + `_{clone}_{sub}` (unchanged) |
+| Seamless   | **off**            | **`{sub}` + `_{sub}`** — unprefixed, parent-level |
+
+In seamless-unprefixed mode cloned values are stored as parent-level siblings on
+the edited post (`{sub_name}` = value, `_{sub_name}` = the cloned subfield key),
+so a plain `get_field( 'sub_name' )` resolves the cloned value exactly like ACF
+Pro seamless, and the reference row keeps the ACF value/reference meta shape.
+`get_field( 'clone_name' )` still returns the assembled array in every mode
+(ACF Pro does this too), and `format_value` keeps honouring `prefix_name` for
+the template-facing keys.
+
+The rule is pure: `CloneConfig::storesUnprefixed( $mode, $prefix_name )` and
+`CloneConfig::storageName( $clone, $sub, $mode, $prefix_name )` (zero WP calls,
+unit-tested); `CloneField::load_value` / `update_value` route every meta key
+through them, still via `resolve_clone_fields()`.
+
+### Name collisions: last write wins, never fatal
+
+Unprefixed storage shares the post's top-level meta namespace, so a cloned
+subfield named like a real field on the same screen writes to the same row.
+Behaviour (matching ACF Pro): whichever field `acf_save_post()` processes last
+wins the row — no error, no fatal. This is the documented, accepted trade-off of
+turning name-prefixing off; leaving `Prefix Field Names` on avoids it entirely.
+
+### Migration-safe read (fallback), and old meta is never deleted
+
+- **Read:** in seamless-unprefixed mode, if the unprefixed row does not exist
+  (`metadata_exists()`), the load falls back to the historical prefixed key
+  (`CloneConfig::legacyStorageName()`), so values written before E1 — or before
+  a mode switch — stay readable. Once an unprefixed row exists it wins. The
+  fallback is one-directional on purpose: prefixed storage never falls back to
+  an unprefixed key, because that row may belong to a real sibling field.
+- **Write:** a seamless-unprefixed save never deletes the old prefixed rows, and
+  an un-posted subfield never triggers a delete in the shared namespace (a real
+  field of the same name may own the row; prefixed mode keeps its existing
+  clear-on-absent behaviour inside its own namespace).
+
+### Note on `get_field( 'sub_name' )` resolution
+
+The stored `_{sub_name}` reference is the cloned instance key
+(`{clone_key}_{source_key}`), which ACF free cannot resolve to a registered
+field object; ACF then falls back to its raw-meta read (and, when the source
+field is registered locally under the same name, resolves it by name and
+formats normally). Either way the value is returned — for text-like fields the
+result is identical to ACF Pro's.

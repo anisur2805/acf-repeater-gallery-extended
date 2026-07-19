@@ -106,6 +106,36 @@ final class CloneConfigTest extends TestCase {
 		$this->assertSame( 'title', CloneConfig::outputName( 'hero', 'title', false ) );
 	}
 
+	public function test_stores_unprefixed_only_in_seamless_with_prefix_off(): void {
+		$this->assertTrue( CloneConfig::storesUnprefixed( CloneConfig::MODE_SEAMLESS, false ) );
+		$this->assertFalse( CloneConfig::storesUnprefixed( CloneConfig::MODE_SEAMLESS, true ) );
+		$this->assertFalse( CloneConfig::storesUnprefixed( CloneConfig::MODE_GROUP, false ) );
+		$this->assertFalse( CloneConfig::storesUnprefixed( CloneConfig::MODE_GROUP, true ) );
+	}
+
+	public function test_storage_name_resolves_mode_and_prefix_flag(): void {
+		// Seamless + prefix off is the ONLY unprefixed-storage combination.
+		$this->assertSame( 'title', CloneConfig::storageName( 'hero', 'title', CloneConfig::MODE_SEAMLESS, false ) );
+		$this->assertSame( 'hero_title', CloneConfig::storageName( 'hero', 'title', CloneConfig::MODE_SEAMLESS, true ) );
+		$this->assertSame( 'hero_title', CloneConfig::storageName( 'hero', 'title', CloneConfig::MODE_GROUP, false ) );
+		$this->assertSame( 'hero_title', CloneConfig::storageName( 'hero', 'title', CloneConfig::MODE_GROUP, true ) );
+		$this->assertSame( 'title', CloneConfig::storageName( 'hero', ' title ', CloneConfig::MODE_SEAMLESS, false ) );
+	}
+
+	public function test_legacy_storage_name_only_for_unprefixed_storage(): void {
+		// Unprefixed storage falls back to the historical prefixed key.
+		$this->assertSame( 'hero_title', CloneConfig::legacyStorageName( 'hero', 'title', CloneConfig::MODE_SEAMLESS, false ) );
+
+		// Prefixed storage never falls back — reading an unprefixed key there
+		// could pick up a real sibling field's value.
+		$this->assertNull( CloneConfig::legacyStorageName( 'hero', 'title', CloneConfig::MODE_SEAMLESS, true ) );
+		$this->assertNull( CloneConfig::legacyStorageName( 'hero', 'title', CloneConfig::MODE_GROUP, false ) );
+		$this->assertNull( CloneConfig::legacyStorageName( 'hero', 'title', CloneConfig::MODE_GROUP, true ) );
+
+		// A blank clone name collapses both keys into one — nothing to fall back to.
+		$this->assertNull( CloneConfig::legacyStorageName( '', 'title', CloneConfig::MODE_SEAMLESS, false ) );
+	}
+
 	public function test_prefixed_label(): void {
 		$this->assertSame( 'Hero Title', CloneConfig::prefixedLabel( 'Hero', 'Title' ) );
 		$this->assertSame( 'Title', CloneConfig::prefixedLabel( '', 'Title' ) );

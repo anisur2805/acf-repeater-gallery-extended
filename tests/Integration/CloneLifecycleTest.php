@@ -241,6 +241,128 @@ class CloneLifecycleTest extends \WP_Ajax_UnitTestCase {
 		$this->assertArrayNotHasKey( 'clone_test_title', $formatted );
 	}
 
+	public function test_seamless_unprefixed_values_stored_as_parent_level_siblings(): void {
+		$this->select_source_group();
+
+		$post_id  = self::factory()->post->create();
+		$field    = $this->clone_field(
+			[
+				'display'     => 'seamless',
+				'prefix_name' => 0,
+			]
+		);
+		$title_id = self::CLONE_FIELD_KEY . '_field_arge_src_title';
+		$body_id  = self::CLONE_FIELD_KEY . '_field_arge_src_body';
+
+		acf_update_value(
+			[
+				$title_id => 'Seamless Title',
+				$body_id  => 'Seamless Body',
+			],
+			$post_id,
+			$field
+		);
+
+		// Values live UNPREFIXED at the top level of the post, with ACF-style
+		// reference keys — exactly like real sibling fields (E1, decisions/0010).
+		$this->assertSame( 'Seamless Title', get_post_meta( $post_id, 'title', true ) );
+		$this->assertSame( 'Seamless Body', get_post_meta( $post_id, 'body', true ) );
+		$this->assertSame( $title_id, get_post_meta( $post_id, '_title', true ) );
+
+		// No prefixed rows are written in this mode.
+		$this->assertSame( '', get_post_meta( $post_id, 'clone_test_title', true ) );
+
+		// A plain get_field() resolves the cloned value like a real sibling.
+		$this->assertSame( 'Seamless Title', get_field( 'title', $post_id ) );
+
+		// The clone field itself still assembles the full array (ACF Pro parity).
+		$loaded = acf_get_value( $post_id, $field );
+		$this->assertSame( 'Seamless Title', $loaded[ $title_id ] );
+		$this->assertSame( 'Seamless Body', $loaded[ $body_id ] );
+
+		$formatted = acf_format_value( $loaded, $post_id, $field );
+		$this->assertSame( 'Seamless Title', $formatted['title'] );
+		$this->assertSame( 'Seamless Body', $formatted['body'] );
+	}
+
+	public function test_seamless_unprefixed_read_falls_back_to_prefixed_meta(): void {
+		$this->select_source_group();
+
+		$post_id  = self::factory()->post->create();
+		$title_id = self::CLONE_FIELD_KEY . '_field_arge_src_title';
+
+		// Values saved by the pre-E1 always-prefixed storage (or before a mode
+		// switch) must stay readable in seamless-unprefixed mode.
+		update_post_meta( $post_id, 'clone_test_title', 'Old Prefixed Title' );
+		update_post_meta( $post_id, '_clone_test_title', $title_id );
+
+		$field = $this->clone_field(
+			[
+				'display'     => 'seamless',
+				'prefix_name' => 0,
+			]
+		);
+
+		$loaded = acf_get_value( $post_id, $field );
+		$this->assertSame( 'Old Prefixed Title', $loaded[ $title_id ] );
+
+		// Once an unprefixed row exists it wins — and the old prefixed row is
+		// never deleted (migration-safe, decisions/0010 E1 amendment).
+		acf_update_value( [ $title_id => 'New Seamless Title' ], $post_id, $field );
+
+		$loaded = acf_get_value( $post_id, $field );
+		$this->assertSame( 'New Seamless Title', $loaded[ $title_id ] );
+		$this->assertSame( 'Old Prefixed Title', get_post_meta( $post_id, 'clone_test_title', true ) );
+	}
+
+	public function test_seamless_unprefixed_collision_last_write_wins_and_unposted_meta_kept(): void {
+		$this->select_source_group();
+
+		$post_id  = self::factory()->post->create();
+		$title_id = self::CLONE_FIELD_KEY . '_field_arge_src_title';
+
+		// A real field on the same screen already owns the `title` row: the
+		// clone's save overwrites it — last write wins, like ACF Pro (documented
+		// in decisions/0010) — and never fatals.
+		update_post_meta( $post_id, 'title', 'Real Field Value' );
+		// The `body` subfield is NOT posted below: its shared-namespace row must
+		// survive the save untouched (never delete in unprefixed mode).
+		update_post_meta( $post_id, 'body', 'Untouched Body' );
+
+		$field = $this->clone_field(
+			[
+				'display'     => 'seamless',
+				'prefix_name' => 0,
+			]
+		);
+
+		acf_update_value( [ $title_id => 'Clone Wins' ], $post_id, $field );
+
+		$this->assertSame( 'Clone Wins', get_post_meta( $post_id, 'title', true ) );
+		$this->assertSame( 'Untouched Body', get_post_meta( $post_id, 'body', true ) );
+	}
+
+	public function test_seamless_with_prefix_on_keeps_prefixed_storage(): void {
+		$this->select_source_group();
+
+		$post_id  = self::factory()->post->create();
+		$title_id = self::CLONE_FIELD_KEY . '_field_arge_src_title';
+
+		// Seamless display with "Prefix Field Names" ON is unchanged: storage
+		// stays self-contained and prefixed (only seamless + prefix OFF merges).
+		$field = $this->clone_field(
+			[
+				'display'     => 'seamless',
+				'prefix_name' => 1,
+			]
+		);
+
+		acf_update_value( [ $title_id => 'Still Prefixed' ], $post_id, $field );
+
+		$this->assertSame( 'Still Prefixed', get_post_meta( $post_id, 'clone_test_title', true ) );
+		$this->assertSame( '', get_post_meta( $post_id, 'title', true ) );
+	}
+
 	public function test_ajax_save_clone_targets_persists_sanitized_option(): void {
 		wp_set_current_user( self::factory()->user->create( [ 'role' => 'administrator' ] ) );
 

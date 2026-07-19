@@ -9,35 +9,35 @@
  */
 import './CloneField.scss';
 
-function bindGroupToggle(root) {
-	const toggle = root.querySelector('.arge-clone__toggle');
-	const fields = root.querySelector('.arge-clone__fields');
+function bindGroupToggle( root ) {
+	const toggle = root.querySelector( '.arge-clone__toggle' );
+	const fields = root.querySelector( '.arge-clone__fields' );
 
-	if (!toggle || !fields) {
+	if ( ! toggle || ! fields ) {
 		return;
 	}
 
-	toggle.addEventListener('click', () => {
-		const collapsed = root.classList.toggle('is-collapsed');
-		toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-	});
+	toggle.addEventListener( 'click', () => {
+		const collapsed = root.classList.toggle( 'is-collapsed' );
+		toggle.setAttribute( 'aria-expanded', collapsed ? 'false' : 'true' );
+	} );
 }
 
 function initClones() {
-	document.querySelectorAll('.arge-clone').forEach((root) => {
-		if (root.dataset.argeInit) {
+	document.querySelectorAll( '.arge-clone' ).forEach( ( root ) => {
+		if ( root.dataset.argeInit ) {
 			return;
 		}
 		root.dataset.argeInit = '1';
 
-		if (root.dataset.display === 'group') {
-			bindGroupToggle(root);
+		if ( root.dataset.display === 'group' ) {
+			bindGroupToggle( root );
 		}
-	});
+	} );
 }
 
-if (document.readyState === 'loading') {
-	document.addEventListener('DOMContentLoaded', initClones);
+if ( document.readyState === 'loading' ) {
+	document.addEventListener( 'DOMContentLoaded', initClones );
 } else {
 	initClones();
 }

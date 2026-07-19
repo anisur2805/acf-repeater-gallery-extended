@@ -23,18 +23,18 @@ import './BlocksEditor.scss';
 		return;
 	}
 
-	var el = wp.element.createElement;
-	var Fragment = wp.element.Fragment;
-	var useState = wp.element.useState;
-	var useEffect = wp.element.useEffect;
-	var useRef = wp.element.useRef;
-	var ServerSideRender = wp.serverSideRender;
-	var BlockControls =
+	const el = wp.element.createElement;
+	const Fragment = wp.element.Fragment;
+	const useState = wp.element.useState;
+	const useEffect = wp.element.useEffect;
+	const useRef = wp.element.useRef;
+	const ServerSideRender = wp.serverSideRender;
+	const BlockControls =
 		( wp.blockEditor && wp.blockEditor.BlockControls ) ||
 		( wp.editor && wp.editor.BlockControls );
-	var c = wp.components || {};
-	var strings = config.strings || {};
-	var SAVE_DEBOUNCE_MS = 500;
+	const c = wp.components || {};
+	const strings = config.strings || {};
+	const SAVE_DEBOUNCE_MS = 500;
 
 	/**
 	 * POST to admin-ajax with a urlencoded body.
@@ -47,9 +47,10 @@ import './BlocksEditor.scss';
 			method: 'POST',
 			credentials: 'same-origin',
 			headers: {
-				'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+				'Content-Type':
+					'application/x-www-form-urlencoded; charset=UTF-8',
 			},
-			body: body,
+			body,
 		} )
 			.then( function ( res ) {
 				return res.json();
@@ -66,7 +67,9 @@ import './BlocksEditor.scss';
 		return Object.keys( params )
 			.map( function ( k ) {
 				return (
-					encodeURIComponent( k ) + '=' + encodeURIComponent( params[ k ] )
+					encodeURIComponent( k ) +
+					'=' +
+					encodeURIComponent( params[ k ] )
 				);
 			} )
 			.join( '&' );
@@ -75,24 +78,24 @@ import './BlocksEditor.scss';
 	/**
 	 * The ACF field form for one block instance.
 	 *
-	 * @param {Object} props           Component props.
-	 * @param {string} props.blockName Qualified block name.
-	 * @param {Object} props.data      Current `data` attribute.
-	 * @param {Function} props.onChange Called with the new flat meta map.
+	 * @param {Object}   props           Component props.
+	 * @param {string}   props.blockName Qualified block name.
+	 * @param {Object}   props.data      Current `data` attribute.
+	 * @param {Function} props.onChange  Called with the new flat meta map.
 	 * @return {Object} Element.
 	 */
 	function AcfBlockForm( props ) {
-		var nodeRef = useRef( null );
-		var state = useState( 'loading' );
-		var status = state[ 0 ];
-		var setStatus = state[ 1 ];
+		const nodeRef = useRef( null );
+		const state = useState( 'loading' );
+		const status = state[ 0 ];
+		const setStatus = state[ 1 ];
 
 		// The latest data is held in a ref so the (once-only) mount effect never
 		// re-fetches the form and blows away in-progress editing.
-		var dataRef = useRef( props.data );
+		const dataRef = useRef( props.data );
 		dataRef.current = props.data;
 
-		var onChangeRef = useRef( props.onChange );
+		const onChangeRef = useRef( props.onChange );
 		onChangeRef.current = props.onChange;
 
 		useEffect(
@@ -102,9 +105,9 @@ import './BlocksEditor.scss';
 					return;
 				}
 
-				var node = nodeRef.current;
-				var cancelled = false;
-				var timer = null;
+				const node = nodeRef.current;
+				let cancelled = false;
+				let timer = null;
 
 				post(
 					encode( {
@@ -143,7 +146,7 @@ import './BlocksEditor.scss';
 						return;
 					}
 
-					var serialized = $( node ).find( ':input' ).serialize();
+					const serialized = $( node ).find( ':input' ).serialize();
 
 					post(
 						serialized +
@@ -193,7 +196,7 @@ import './BlocksEditor.scss';
 			[ props.blockName ]
 		);
 
-		var message = null;
+		let message = null;
 		if ( 'loading' === status ) {
 			message = strings.loading;
 		} else if ( 'no-fields' === status ) {
@@ -207,25 +210,31 @@ import './BlocksEditor.scss';
 		return el(
 			'div',
 			{ className: 'arge-block-form' },
-			message ? el( 'p', { className: 'arge-block-form__notice' }, message ) : null,
-			el( 'div', { className: 'acf-block-fields acf-fields', ref: nodeRef } )
+			message
+				? el( 'p', { className: 'arge-block-form__notice' }, message )
+				: null,
+			el( 'div', {
+				className: 'acf-block-fields acf-fields',
+				ref: nodeRef,
+			} )
 		);
 	}
 
 	function makeEdit( block ) {
-		return function edit( props ) {
-			var attributes = props.attributes || {};
-			var mode = attributes.mode || block.mode || 'preview';
+		return function Edit( props ) {
+			const attributes = props.attributes || {};
+			const mode = attributes.mode || block.mode || 'preview';
 
 			// `auto` mirrors ACF Pro: edit while selected, preview otherwise.
-			var editingState = useState( 'edit' === mode );
-			var editing = editingState[ 0 ];
-			var setEditing = editingState[ 1 ];
+			const editingState = useState( 'edit' === mode );
+			const editing = editingState[ 0 ];
+			const setEditing = editingState[ 1 ];
 
-			var showForm =
-				editing || ( 'auto' === mode && props.isSelected && 'preview' !== mode );
+			const showForm =
+				editing ||
+				( 'auto' === mode && props.isSelected && 'preview' !== mode );
 
-			var toolbar =
+			const toolbar =
 				BlockControls && c.ToolbarGroup && c.ToolbarButton
 					? el(
 							BlockControls,
@@ -235,8 +244,10 @@ import './BlocksEditor.scss';
 								null,
 								el( c.ToolbarButton, {
 									icon: showForm ? 'visibility' : 'edit',
-									label: showForm ? strings.preview : strings.edit,
-									onClick: function () {
+									label: showForm
+										? strings.preview
+										: strings.edit,
+									onClick() {
 										setEditing( ! showForm );
 									},
 								} )
@@ -244,19 +255,19 @@ import './BlocksEditor.scss';
 					  )
 					: null;
 
-			var body;
+			let body;
 			if ( showForm ) {
 				body = el( AcfBlockForm, {
 					blockName: block.name,
 					data: attributes.data,
-					onChange: function ( data ) {
-						props.setAttributes( { data: data } );
+					onChange( data ) {
+						props.setAttributes( { data } );
 					},
 				} );
 			} else if ( ServerSideRender ) {
 				body = el( ServerSideRender, {
 					block: block.name,
-					attributes: attributes,
+					attributes,
 				} );
 			} else {
 				body = el( 'p', null, block.title );
@@ -282,7 +293,7 @@ import './BlocksEditor.scss';
 			attributes: block.attributes,
 			edit: makeEdit( block ),
 			// Dynamic block: the server render is the only source of markup.
-			save: function () {
+			save() {
 				return null;
 			},
 		} );

@@ -7,19 +7,19 @@ class RepeaterController {
 	/**
 	 * @param {HTMLElement} root - The repeater container.
 	 */
-	constructor(root) {
+	constructor( root ) {
 		this.root = root;
-		this.rowsContainer = root.querySelector('.arge-repeater__rows');
+		this.rowsContainer = root.querySelector( '.arge-repeater__rows' );
 		this.template = root.querySelector(
-			`#arge-repeater-row-template-${root.dataset.key}`
+			`#arge-repeater-row-template-${ root.dataset.key }`
 		);
-		this.min = parseInt(root.dataset.min, 10) || 0;
-		this.max = parseInt(root.dataset.max, 10) || 0;
+		this.min = parseInt( root.dataset.min, 10 ) || 0;
+		this.max = parseInt( root.dataset.max, 10 ) || 0;
 		// Layout mode: grid keyboard/paste editing is only meaningful for 'table'.
 		this.layout = root.dataset.layout || 'table';
 		// Rows per page (0 = show every row). Admin-only visibility paging;
 		// every row stays in the DOM so the saved value is never truncated.
-		this.pageSize = parseInt(root.dataset.pageSize, 10) || 0;
+		this.pageSize = parseInt( root.dataset.pageSize, 10 ) || 0;
 		this.currentPage = 0;
 		// True while a filter query is active; pagination yields to the filter.
 		this.filterActive = false;
@@ -27,10 +27,10 @@ class RepeaterController {
 		this.collapsedKey = root.dataset.collapsed || '';
 
 		this.bindEvents();
-		if (this.layout === 'table') {
+		if ( this.layout === 'table' ) {
 			this.bindGridEvents();
 		}
-		if (this.pageSize > 0) {
+		if ( this.pageSize > 0 ) {
 			this.setupPagination();
 		}
 		this.updateIndices();
@@ -38,69 +38,83 @@ class RepeaterController {
 	}
 
 	bindEvents() {
-		this.root.addEventListener('click', (event) => {
-			const button = event.target.closest('button');
-			if (!button) {
+		this.root.addEventListener( 'click', ( event ) => {
+			const button = event.target.closest( 'button' );
+			if ( ! button ) {
 				return;
 			}
 
-			if (button.classList.contains('arge-repeater__add-row')) {
+			if ( button.classList.contains( 'arge-repeater__add-row' ) ) {
 				event.preventDefault();
 				this.addRow();
-			} else if (button.classList.contains('arge-repeater__remove-row')) {
+			} else if (
+				button.classList.contains( 'arge-repeater__remove-row' )
+			) {
 				event.preventDefault();
-				const row = button.closest('.arge-repeater__row');
-				if (row) {
-					this.removeRow(row);
+				const row = button.closest( '.arge-repeater__row' );
+				if ( row ) {
+					this.removeRow( row );
 				}
-			} else if (button.classList.contains('arge-repeater__duplicate-row')) {
+			} else if (
+				button.classList.contains( 'arge-repeater__duplicate-row' )
+			) {
 				event.preventDefault();
-				const row = button.closest('.arge-repeater__row');
-				if (row) {
-					this.duplicateRow(row);
+				const row = button.closest( '.arge-repeater__row' );
+				if ( row ) {
+					this.duplicateRow( row );
 				}
-			} else if (button.classList.contains('arge-repeater__row-toggle')) {
+			} else if (
+				button.classList.contains( 'arge-repeater__row-toggle' )
+			) {
 				event.preventDefault();
-				const row = button.closest('.arge-repeater__row');
-				if (row) {
-					this.toggleRow(row);
+				const row = button.closest( '.arge-repeater__row' );
+				if ( row ) {
+					this.toggleRow( row );
 				}
-			} else if (button.classList.contains('arge-repeater__collapse-all')) {
+			} else if (
+				button.classList.contains( 'arge-repeater__collapse-all' )
+			) {
 				event.preventDefault();
-				this.setAllCollapsed(true);
-			} else if (button.classList.contains('arge-repeater__expand-all')) {
+				this.setAllCollapsed( true );
+			} else if (
+				button.classList.contains( 'arge-repeater__expand-all' )
+			) {
 				event.preventDefault();
-				this.setAllCollapsed(false);
-			} else if (button.classList.contains('arge-repeater__move-up')) {
+				this.setAllCollapsed( false );
+			} else if (
+				button.classList.contains( 'arge-repeater__move-up' )
+			) {
 				event.preventDefault();
-				const row = button.closest('.arge-repeater__row');
-				if (row) {
-					this.moveRow(row, -1);
+				const row = button.closest( '.arge-repeater__row' );
+				if ( row ) {
+					this.moveRow( row, -1 );
 				}
-			} else if (button.classList.contains('arge-repeater__move-down')) {
+			} else if (
+				button.classList.contains( 'arge-repeater__move-down' )
+			) {
 				event.preventDefault();
-				const row = button.closest('.arge-repeater__row');
-				if (row) {
-					this.moveRow(row, 1);
+				const row = button.closest( '.arge-repeater__row' );
+				if ( row ) {
+					this.moveRow( row, 1 );
 				}
 			}
-		});
+		} );
 
 		// Live-update the collapsed label as the driving subfield changes.
-		if (this.collapsedKey) {
-			this.rowsContainer.addEventListener('input', (event) => {
-				const row = event.target.closest('.arge-repeater__row');
-				if (row && this.isLabelInput(event.target)) {
-					this.updateRowLabel(row);
+		if ( this.collapsedKey ) {
+			this.rowsContainer.addEventListener( 'input', ( event ) => {
+				const row = event.target.closest( '.arge-repeater__row' );
+				if ( row && this.isLabelInput( event.target ) ) {
+					this.updateRowLabel( row );
 				}
-			});
+			} );
 		}
 
-		const search = this.root.querySelector('.arge-repeater__search');
-		if (search) {
-			search.addEventListener('input', () => {
-				this.filterRows(search.value);
-			});
+		const search = this.root.querySelector( '.arge-repeater__search' );
+		if ( search ) {
+			search.addEventListener( 'input', () => {
+				this.filterRows( search.value );
+			} );
 		}
 
 		this.bindDragEvents();
@@ -109,58 +123,61 @@ class RepeaterController {
 	bindDragEvents() {
 		let draggedRow = null;
 
-		this.rowsContainer.addEventListener('dragstart', (event) => {
-			const row = event.target.closest('.arge-repeater__row');
-			if (!row) {
+		this.rowsContainer.addEventListener( 'dragstart', ( event ) => {
+			const row = event.target.closest( '.arge-repeater__row' );
+			if ( ! row ) {
 				return;
 			}
 			draggedRow = row;
-			row.classList.add('arge-repeater__row--dragging');
+			row.classList.add( 'arge-repeater__row--dragging' );
 			event.dataTransfer.effectAllowed = 'move';
-		});
+		} );
 
-		this.rowsContainer.addEventListener('dragend', (event) => {
-			const row = event.target.closest('.arge-repeater__row');
-			if (!row) {
+		this.rowsContainer.addEventListener( 'dragend', ( event ) => {
+			const row = event.target.closest( '.arge-repeater__row' );
+			if ( ! row ) {
 				return;
 			}
-			row.classList.remove('arge-repeater__row--dragging');
+			row.classList.remove( 'arge-repeater__row--dragging' );
 			draggedRow = null;
 			this.updateIndices();
-		});
+		} );
 
-		this.rowsContainer.addEventListener('dragover', (event) => {
+		this.rowsContainer.addEventListener( 'dragover', ( event ) => {
 			event.preventDefault();
-			const targetRow = event.target.closest('.arge-repeater__row');
-			if (!targetRow || targetRow === draggedRow) {
+			const targetRow = event.target.closest( '.arge-repeater__row' );
+			if ( ! targetRow || targetRow === draggedRow ) {
 				return;
 			}
 
-			const rows = Array.from(this.rowsContainer.children);
-			const draggedIndex = rows.indexOf(draggedRow);
-			const targetIndex = rows.indexOf(targetRow);
+			const rows = Array.from( this.rowsContainer.children );
+			const draggedIndex = rows.indexOf( draggedRow );
+			const targetIndex = rows.indexOf( targetRow );
 
-			if (draggedIndex < targetIndex) {
-				this.rowsContainer.insertBefore(draggedRow, targetRow.nextSibling);
+			if ( draggedIndex < targetIndex ) {
+				this.rowsContainer.insertBefore(
+					draggedRow,
+					targetRow.nextSibling
+				);
 			} else {
-				this.rowsContainer.insertBefore(draggedRow, targetRow);
+				this.rowsContainer.insertBefore( draggedRow, targetRow );
 			}
-		});
+		} );
 
-		this.rowsContainer.addEventListener('dragenter', (event) => {
+		this.rowsContainer.addEventListener( 'dragenter', ( event ) => {
 			event.preventDefault();
-		});
+		} );
 	}
 
 	/**
 	 * Append a new row.
 	 *
 	 * @param {boolean} focus - Whether to focus/reveal the new row (skipped
-	 *                          during multi-cell paste, which adds many at once).
+	 *                        during multi-cell paste, which adds many at once).
 	 * @return {HTMLElement|null} The created row, or null when capped.
 	 */
-	addRow(focus = true) {
-		if (this.max > 0 && this.getRowCount() >= this.max) {
+	addRow( focus = true ) {
+		if ( this.max > 0 && this.getRowCount() >= this.max ) {
 			return null;
 		}
 
@@ -168,21 +185,23 @@ class RepeaterController {
 			/__INDEX__/g,
 			this.getRowCount()
 		);
-		const wrapper = document.createElement('div');
+		const wrapper = document.createElement( 'div' );
 		wrapper.innerHTML = html.trim();
 		const newRow = wrapper.firstChild;
 
-		this.rowsContainer.appendChild(newRow);
+		this.rowsContainer.appendChild( newRow );
 		this.updateIndices();
 		this.updateToolbar();
 
-		if (focus) {
+		if ( focus ) {
 			// Jump to the last page so the new row is visible before focusing.
-			if (this.pageSize > 0 && !this.filterActive) {
-				this.goToPage(this.pageCount() - 1);
+			if ( this.pageSize > 0 && ! this.filterActive ) {
+				this.goToPage( this.pageCount() - 1 );
 			}
-			const firstInput = newRow.querySelector('input, textarea, select');
-			if (firstInput) {
+			const firstInput = newRow.querySelector(
+				'input, textarea, select'
+			);
+			if ( firstInput ) {
 				firstInput.focus();
 			}
 		}
@@ -190,8 +209,8 @@ class RepeaterController {
 		return newRow;
 	}
 
-	removeRow(row) {
-		if (this.getRowCount() <= this.min) {
+	removeRow( row ) {
+		if ( this.getRowCount() <= this.min ) {
 			return;
 		}
 
@@ -199,7 +218,7 @@ class RepeaterController {
 		this.updateIndices();
 		this.updateToolbar();
 
-		if (this.pageSize > 0 && !this.filterActive) {
+		if ( this.pageSize > 0 && ! this.filterActive ) {
 			this.renderPagination();
 		}
 	}
@@ -210,15 +229,15 @@ class RepeaterController {
 	 *
 	 * @param {HTMLElement} row - The row to duplicate.
 	 */
-	duplicateRow(row) {
-		if (this.max > 0 && this.getRowCount() >= this.max) {
+	duplicateRow( row ) {
+		if ( this.max > 0 && this.getRowCount() >= this.max ) {
 			return;
 		}
 
-		const clone = row.cloneNode(true);
-		this.copyFieldValues(row, clone);
-		clone.classList.remove('arge-repeater__row--dragging');
-		row.after(clone);
+		const clone = row.cloneNode( true );
+		this.copyFieldValues( row, clone );
+		clone.classList.remove( 'arge-repeater__row--dragging' );
+		row.after( clone );
 
 		this.updateIndices();
 		this.updateToolbar();
@@ -231,25 +250,22 @@ class RepeaterController {
 	 * @param {HTMLElement} source - Source row.
 	 * @param {HTMLElement} clone  - Cloned row.
 	 */
-	copyFieldValues(source, clone) {
+	copyFieldValues( source, clone ) {
 		const selector = 'input, textarea, select';
-		const sources = source.querySelectorAll(selector);
-		const clones = clone.querySelectorAll(selector);
+		const sources = source.querySelectorAll( selector );
+		const clones = clone.querySelectorAll( selector );
 
-		sources.forEach((sourceEl, index) => {
-			const cloneEl = clones[index];
-			if (!cloneEl) {
+		sources.forEach( ( sourceEl, index ) => {
+			const cloneEl = clones[ index ];
+			if ( ! cloneEl ) {
 				return;
 			}
-			if (
-				sourceEl.type === 'checkbox' ||
-				sourceEl.type === 'radio'
-			) {
+			if ( sourceEl.type === 'checkbox' || sourceEl.type === 'radio' ) {
 				cloneEl.checked = sourceEl.checked;
 			} else {
 				cloneEl.value = sourceEl.value;
 			}
-		});
+		} );
 	}
 
 	/**
@@ -257,29 +273,32 @@ class RepeaterController {
 	 *
 	 * @param {HTMLElement} row - The row to toggle.
 	 */
-	toggleRow(row) {
-		this.setRowCollapsed(row, !row.classList.contains('is-collapsed'));
+	toggleRow( row ) {
+		this.setRowCollapsed( row, ! row.classList.contains( 'is-collapsed' ) );
 	}
 
 	/**
 	 * @param {HTMLElement} row       - The row.
 	 * @param {boolean}     collapsed - Desired collapsed state.
 	 */
-	setRowCollapsed(row, collapsed) {
-		row.classList.toggle('is-collapsed', collapsed);
-		const toggle = row.querySelector('.arge-repeater__row-toggle');
-		if (toggle) {
-			toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+	setRowCollapsed( row, collapsed ) {
+		row.classList.toggle( 'is-collapsed', collapsed );
+		const toggle = row.querySelector( '.arge-repeater__row-toggle' );
+		if ( toggle ) {
+			toggle.setAttribute(
+				'aria-expanded',
+				collapsed ? 'false' : 'true'
+			);
 		}
 	}
 
 	/**
 	 * @param {boolean} collapsed - Collapse (true) or expand (false) every row.
 	 */
-	setAllCollapsed(collapsed) {
+	setAllCollapsed( collapsed ) {
 		this.rowsContainer
-			.querySelectorAll('.arge-repeater__row')
-			.forEach((row) => this.setRowCollapsed(row, collapsed));
+			.querySelectorAll( '.arge-repeater__row' )
+			.forEach( ( row ) => this.setRowCollapsed( row, collapsed ) );
 	}
 
 	/**
@@ -287,32 +306,32 @@ class RepeaterController {
 	 *
 	 * @param {string} query - The filter text.
 	 */
-	filterRows(query) {
+	filterRows( query ) {
 		const needle = query.trim().toLowerCase();
 		this.filterActive = needle !== '';
 		this.rowsContainer
-			.querySelectorAll('.arge-repeater__row')
-			.forEach((row) => {
+			.querySelectorAll( '.arge-repeater__row' )
+			.forEach( ( row ) => {
 				const match =
 					needle === '' ||
-					(row.textContent || '').toLowerCase().includes(needle);
-				row.classList.toggle('is-filtered-hidden', !match);
-			});
+					( row.textContent || '' ).toLowerCase().includes( needle );
+				row.classList.toggle( 'is-filtered-hidden', ! match );
+			} );
 
 		// While filtering, show every match and step aside for pagination;
 		// restore paging when the query clears.
-		if (this.pageSize > 0) {
-			if (this.filterActive) {
+		if ( this.pageSize > 0 ) {
+			if ( this.filterActive ) {
 				this.rowsContainer
-					.querySelectorAll('.arge-repeater__row')
-					.forEach((row) =>
-						row.classList.remove('is-paged-hidden')
+					.querySelectorAll( '.arge-repeater__row' )
+					.forEach( ( row ) =>
+						row.classList.remove( 'is-paged-hidden' )
 					);
-				if (this.pager) {
+				if ( this.pager ) {
 					this.pager.hidden = true;
 				}
 			} else {
-				if (this.pager) {
+				if ( this.pager ) {
 					this.pager.hidden = false;
 				}
 				this.renderPagination();
@@ -324,9 +343,9 @@ class RepeaterController {
 	 * @param {HTMLElement} el - A form control.
 	 * @return {boolean} Whether it drives the collapsed label.
 	 */
-	isLabelInput(el) {
-		const name = el.getAttribute('name') || '';
-		return name.endsWith(`[${this.collapsedKey}]`);
+	isLabelInput( el ) {
+		const name = el.getAttribute( 'name' ) || '';
+		return name.endsWith( `[${ this.collapsedKey }]` );
 	}
 
 	/**
@@ -335,25 +354,25 @@ class RepeaterController {
 	 *
 	 * @param {HTMLElement} row - The row.
 	 */
-	updateRowLabel(row) {
-		const labelEl = row.querySelector('.arge-repeater__row-label');
-		if (!labelEl) {
+	updateRowLabel( row ) {
+		const labelEl = row.querySelector( '.arge-repeater__row-label' );
+		if ( ! labelEl ) {
 			return;
 		}
 
 		const fallback = `${
-			(window.argeRepeaterAdmin &&
-				window.argeRepeaterAdmin.strings.row) ||
+			( window.argeRepeaterAdmin &&
+				window.argeRepeaterAdmin.strings.row ) ||
 			'Row'
-		} ${parseInt(row.dataset.index, 10) + 1}`;
+		} ${ parseInt( row.dataset.index, 10 ) + 1 }`;
 
 		let text = fallback;
-		if (this.collapsedKey) {
+		if ( this.collapsedKey ) {
 			const input = row.querySelector(
-				`[name$="[${this.collapsedKey}]"]`
+				`[name$="[${ this.collapsedKey }]"]`
 			);
-			const value = input ? String(input.value).trim() : '';
-			if (value !== '') {
+			const value = input ? String( input.value ).trim() : '';
+			if ( value !== '' ) {
 				text = value;
 			}
 		}
@@ -361,10 +380,10 @@ class RepeaterController {
 		labelEl.textContent = text;
 	}
 
-	moveRow(row, direction) {
-		if (direction === -1 && row.previousElementSibling) {
-			this.rowsContainer.insertBefore(row, row.previousElementSibling);
-		} else if (direction === 1 && row.nextElementSibling) {
+	moveRow( row, direction ) {
+		if ( direction === -1 && row.previousElementSibling ) {
+			this.rowsContainer.insertBefore( row, row.previousElementSibling );
+		} else if ( direction === 1 && row.nextElementSibling ) {
 			this.rowsContainer.insertBefore(
 				row,
 				row.nextElementSibling.nextSibling
@@ -378,49 +397,65 @@ class RepeaterController {
 	}
 
 	updateToolbar() {
-		const addButton = this.root.querySelector('.arge-repeater__add-row');
-		if (addButton) {
+		const addButton = this.root.querySelector( '.arge-repeater__add-row' );
+		if ( addButton ) {
 			addButton.disabled = this.max > 0 && this.getRowCount() >= this.max;
 		}
 
-		this.rowsContainer.querySelectorAll('.arge-repeater__row').forEach((row) => {
-			const removeButton = row.querySelector('.arge-repeater__remove-row');
-			if (removeButton) {
-				removeButton.disabled = this.getRowCount() <= this.min;
-			}
-		});
+		this.rowsContainer
+			.querySelectorAll( '.arge-repeater__row' )
+			.forEach( ( row ) => {
+				const removeButton = row.querySelector(
+					'.arge-repeater__remove-row'
+				);
+				if ( removeButton ) {
+					removeButton.disabled = this.getRowCount() <= this.min;
+				}
+			} );
 	}
 
 	updateIndices() {
 		const key = this.root.dataset.key;
-		this.rowsContainer.querySelectorAll('.arge-repeater__row').forEach((row, index) => {
-			row.dataset.index = index;
-			row.setAttribute('aria-label', `${window.argeRepeaterAdmin.strings.row || 'Row'} ${index + 1}`);
+		this.rowsContainer
+			.querySelectorAll( '.arge-repeater__row' )
+			.forEach( ( row, index ) => {
+				row.dataset.index = index;
+				row.setAttribute(
+					'aria-label',
+					`${ window.argeRepeaterAdmin.strings.row || 'Row' } ${
+						index + 1
+					}`
+				);
 
-			// Rewrite the row-index segment in all name/id/for attributes.
-			// Server-rendered rows use numeric indices ([0], [1], ...);
-			// template rows use __INDEX__. Both must be rewritten to the
-			// correct sequential index on every reorder/add/remove.
-			row.querySelectorAll('[name], [id], [for]').forEach((el) => {
-				['name', 'id', 'for'].forEach((attr) => {
-					const val = el.getAttribute(attr);
-					if (!val) {
-						return;
+				// Rewrite the row-index segment in all name/id/for attributes.
+				// Server-rendered rows use numeric indices ([0], [1], ...);
+				// template rows use __INDEX__. Both must be rewritten to the
+				// correct sequential index on every reorder/add/remove.
+				row.querySelectorAll( '[name], [id], [for]' ).forEach(
+					( el ) => {
+						[ 'name', 'id', 'for' ].forEach( ( attr ) => {
+							const val = el.getAttribute( attr );
+							if ( ! val ) {
+								return;
+							}
+							el.setAttribute(
+								attr,
+								val.replace(
+									new RegExp(
+										`(\\[${ key }\\]\\[)(?:\\d+|__INDEX__)(\\])`,
+										'g'
+									),
+									`$1${ index }$2`
+								)
+							);
+						} );
 					}
-					el.setAttribute(
-						attr,
-						val.replace(
-							new RegExp(`(\\[${key}\\]\\[)(?:\\d+|__INDEX__)(\\])`, 'g'),
-							`$1${index}$2`
-						)
-					);
-				});
-			});
+				);
 
-			this.updateRowLabel(row);
-		});
+				this.updateRowLabel( row );
+			} );
 
-		if (this.pageSize > 0 && this.pager && !this.filterActive) {
+		if ( this.pageSize > 0 && this.pager && ! this.filterActive ) {
 			this.applyPagination();
 		}
 	}
@@ -428,11 +463,11 @@ class RepeaterController {
 	// --- Table-grid keyboard editing + multi-cell paste (table layout only) ---
 
 	bindGridEvents() {
-		this.rowsContainer.addEventListener('keydown', (event) =>
-			this.handleGridKeydown(event)
+		this.rowsContainer.addEventListener( 'keydown', ( event ) =>
+			this.handleGridKeydown( event )
 		);
-		this.rowsContainer.addEventListener('paste', (event) =>
-			this.handleGridPaste(event)
+		this.rowsContainer.addEventListener( 'paste', ( event ) =>
+			this.handleGridPaste( event )
 		);
 	}
 
@@ -440,12 +475,12 @@ class RepeaterController {
 	 * @param {EventTarget} el - Event target.
 	 * @return {boolean} Whether el is an editable grid cell control.
 	 */
-	isGridCell(el) {
+	isGridCell( el ) {
 		return (
 			this.layout === 'table' &&
 			el instanceof HTMLElement &&
-			el.matches('input, textarea, select') &&
-			!!el.closest('.arge-repeater__row-content')
+			el.matches( 'input, textarea, select' ) &&
+			!! el.closest( '.arge-repeater__row-content' )
 		);
 	}
 
@@ -455,26 +490,24 @@ class RepeaterController {
 	 * @param {HTMLElement} el - A grid cell control.
 	 * @return {number} Zero-based column index, or -1.
 	 */
-	cellColumnIndex(el) {
-		const field = el.closest('.acf-field');
-		const content = el.closest('.arge-repeater__row-content');
-		if (!field || !content) {
+	cellColumnIndex( el ) {
+		const field = el.closest( '.acf-field' );
+		const content = el.closest( '.arge-repeater__row-content' );
+		if ( ! field || ! content ) {
 			return -1;
 		}
 		return Array.from(
-			content.querySelectorAll(':scope > .acf-field')
-		).indexOf(field);
+			content.querySelectorAll( ':scope > .acf-field' )
+		).indexOf( field );
 	}
 
 	/**
 	 * @param {HTMLElement} row - A repeater row.
-	 * @return {NodeListOf<Element>} The row's column `.acf-field` elements.
+	 * @return {NodeList|Array} The row's column `.acf-field` elements.
 	 */
-	rowFields(row) {
-		const content = row.querySelector('.arge-repeater__row-content');
-		return content
-			? content.querySelectorAll(':scope > .acf-field')
-			: [];
+	rowFields( row ) {
+		const content = row.querySelector( '.arge-repeater__row-content' );
+		return content ? content.querySelectorAll( ':scope > .acf-field' ) : [];
 	}
 
 	/**
@@ -484,12 +517,12 @@ class RepeaterController {
 	 * @return {HTMLElement[]} Visible rows in document order.
 	 */
 	visibleRows() {
-		return Array.from(this.rowsContainer.children).filter(
-			(row) =>
+		return Array.from( this.rowsContainer.children ).filter(
+			( row ) =>
 				row.classList &&
-				row.classList.contains('arge-repeater__row') &&
-				!row.classList.contains('is-filtered-hidden') &&
-				!row.classList.contains('is-paged-hidden')
+				row.classList.contains( 'arge-repeater__row' ) &&
+				! row.classList.contains( 'is-filtered-hidden' ) &&
+				! row.classList.contains( 'is-paged-hidden' )
 		);
 	}
 
@@ -500,16 +533,16 @@ class RepeaterController {
 	 * @param {number}      colIndex - Target column index.
 	 * @return {boolean} Whether a cell was focused.
 	 */
-	focusCell(row, colIndex) {
-		const field = this.rowFields(row)[colIndex];
-		if (!field) {
+	focusCell( row, colIndex ) {
+		const field = this.rowFields( row )[ colIndex ];
+		if ( ! field ) {
 			return false;
 		}
-		const input = field.querySelector('input, textarea, select');
-		if (!input) {
+		const input = field.querySelector( 'input, textarea, select' );
+		if ( ! input ) {
 			return false;
 		}
-		this.setRowCollapsed(row, false);
+		this.setRowCollapsed( row, false );
 		input.focus();
 		if (
 			typeof input.select === 'function' &&
@@ -519,7 +552,7 @@ class RepeaterController {
 		) {
 			try {
 				input.select();
-			} catch (e) {
+			} catch ( e ) {
 				// Some input types disallow select(); ignore.
 			}
 		}
@@ -532,10 +565,10 @@ class RepeaterController {
 	 * @param {number}      dir - -1 (up) or 1 (down).
 	 * @return {boolean} Whether focus moved.
 	 */
-	moveToAdjacentRow(row, col, dir) {
+	moveToAdjacentRow( row, col, dir ) {
 		const rows = this.visibleRows();
-		const target = rows[rows.indexOf(row) + dir];
-		return target ? this.focusCell(target, col) : false;
+		const target = rows[ rows.indexOf( row ) + dir ];
+		return target ? this.focusCell( target, col ) : false;
 	}
 
 	/**
@@ -547,20 +580,20 @@ class RepeaterController {
 	 * @param {boolean}     backward - Move backward (Shift+Tab / Left).
 	 * @return {boolean} Whether focus moved within the grid.
 	 */
-	moveTab(row, col, backward) {
-		const colCount = this.rowFields(row).length;
-		const nextCol = col + (backward ? -1 : 1);
-		if (nextCol >= 0 && nextCol < colCount) {
-			return this.focusCell(row, nextCol);
+	moveTab( row, col, backward ) {
+		const colCount = this.rowFields( row ).length;
+		const nextCol = col + ( backward ? -1 : 1 );
+		if ( nextCol >= 0 && nextCol < colCount ) {
+			return this.focusCell( row, nextCol );
 		}
 		const rows = this.visibleRows();
-		const idx = rows.indexOf(row);
-		if (backward) {
-			const prev = rows[idx - 1];
-			return prev ? this.focusCell(prev, colCount - 1) : false;
+		const idx = rows.indexOf( row );
+		if ( backward ) {
+			const prev = rows[ idx - 1 ];
+			return prev ? this.focusCell( prev, colCount - 1 ) : false;
 		}
-		const next = rows[idx + 1];
-		return next ? this.focusCell(next, 0) : false;
+		const next = rows[ idx + 1 ];
+		return next ? this.focusCell( next, 0 ) : false;
 	}
 
 	/**
@@ -572,19 +605,19 @@ class RepeaterController {
 	 * @param {number}      col    - Column of the active cell.
 	 * @param {HTMLElement} source - The active cell control.
 	 */
-	fillDown(row, col, source) {
+	fillDown( row, col, source ) {
 		const rows = this.visibleRows();
-		const start = rows.indexOf(row);
-		if (start < 0) {
+		const start = rows.indexOf( row );
+		if ( start < 0 ) {
 			return;
 		}
-		for (let i = start + 1; i < rows.length; i++) {
-			const field = this.rowFields(rows[i])[col];
+		for ( let i = start + 1; i < rows.length; i++ ) {
+			const field = this.rowFields( rows[ i ] )[ col ];
 			const target = field
-				? field.querySelector('input, textarea, select')
+				? field.querySelector( 'input, textarea, select' )
 				: null;
-			if (target) {
-				this.copyControlValue(source, target);
+			if ( target ) {
+				this.copyControlValue( source, target );
 			}
 		}
 	}
@@ -593,68 +626,79 @@ class RepeaterController {
 	 * @param {HTMLElement} source - Source control.
 	 * @param {HTMLElement} target - Target control.
 	 */
-	copyControlValue(source, target) {
-		if (source.type === 'checkbox' || source.type === 'radio') {
+	copyControlValue( source, target ) {
+		if ( source.type === 'checkbox' || source.type === 'radio' ) {
 			target.checked = source.checked;
 		} else {
 			target.value = source.value;
 		}
-		target.dispatchEvent(new Event('input', { bubbles: true }));
-		target.dispatchEvent(new Event('change', { bubbles: true }));
+		target.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+		target.dispatchEvent( new Event( 'change', { bubbles: true } ) );
 	}
 
-	handleGridKeydown(event) {
+	handleGridKeydown( event ) {
 		const el = event.target;
-		if (!this.isGridCell(el)) {
+		if ( ! this.isGridCell( el ) ) {
 			return;
 		}
-		const row = el.closest('.arge-repeater__row');
-		const col = this.cellColumnIndex(el);
-		if (!row || col < 0) {
+		const row = el.closest( '.arge-repeater__row' );
+		const col = this.cellColumnIndex( el );
+		if ( ! row || col < 0 ) {
 			return;
 		}
 
 		// Fill-down: Ctrl/Cmd+D.
-		if ((event.metaKey || event.ctrlKey) && (event.key === 'd' || event.key === 'D')) {
+		if (
+			( event.metaKey || event.ctrlKey ) &&
+			( event.key === 'd' || event.key === 'D' )
+		) {
 			event.preventDefault();
-			this.fillDown(row, col, el);
+			this.fillDown( row, col, el );
 			return;
 		}
 
-		if (event.metaKey || event.ctrlKey || event.altKey) {
+		if ( event.metaKey || event.ctrlKey || event.altKey ) {
 			return;
 		}
 
 		const isTextarea = el.tagName === 'TEXTAREA';
 		const isSelect = el.tagName === 'SELECT';
 
-		switch (event.key) {
+		switch ( event.key ) {
 			case 'ArrowDown':
 				// Leave textarea/select arrows to their native behaviour.
-				if (!isTextarea && !isSelect && this.moveToAdjacentRow(row, col, 1)) {
+				if (
+					! isTextarea &&
+					! isSelect &&
+					this.moveToAdjacentRow( row, col, 1 )
+				) {
 					event.preventDefault();
 				}
 				break;
 			case 'ArrowUp':
-				if (!isTextarea && !isSelect && this.moveToAdjacentRow(row, col, -1)) {
+				if (
+					! isTextarea &&
+					! isSelect &&
+					this.moveToAdjacentRow( row, col, -1 )
+				) {
 					event.preventDefault();
 				}
 				break;
 			case 'Enter':
 				// Move down; never submit the form from within the grid.
-				if (!isTextarea && !isSelect) {
+				if ( ! isTextarea && ! isSelect ) {
 					event.preventDefault();
-					this.moveToAdjacentRow(row, col, 1);
+					this.moveToAdjacentRow( row, col, 1 );
 				}
 				break;
 			case 'Tab':
-				if (this.moveTab(row, col, event.shiftKey)) {
+				if ( this.moveTab( row, col, event.shiftKey ) ) {
 					event.preventDefault();
 				}
 				break;
 			case 'ArrowLeft':
 			case 'ArrowRight':
-				this.handleHorizontalArrow(event, el, row, col);
+				this.handleHorizontalArrow( event, el, row, col );
 				break;
 			default:
 				break;
@@ -670,8 +714,8 @@ class RepeaterController {
 	 * @param {HTMLElement}   row   - The row.
 	 * @param {number}        col   - The column.
 	 */
-	handleHorizontalArrow(event, el, row, col) {
-		if (el.tagName !== 'INPUT') {
+	handleHorizontalArrow( event, el, row, col ) {
+		if ( el.tagName !== 'INPUT' ) {
 			return;
 		}
 		let start = null;
@@ -679,56 +723,60 @@ class RepeaterController {
 		try {
 			start = el.selectionStart;
 			end = el.selectionEnd;
-		} catch (e) {
+		} catch ( e ) {
 			// Inputs like number/email throw on selectionStart; skip nav.
 			return;
 		}
-		if (start === null) {
+		if ( start === null ) {
 			return;
 		}
 		const len = el.value.length;
-		if (event.key === 'ArrowLeft' && start === 0 && end === 0) {
-			if (this.moveTab(row, col, true)) {
+		if ( event.key === 'ArrowLeft' && start === 0 && end === 0 ) {
+			if ( this.moveTab( row, col, true ) ) {
 				event.preventDefault();
 			}
-		} else if (event.key === 'ArrowRight' && start === len && end === len) {
-			if (this.moveTab(row, col, false)) {
+		} else if (
+			event.key === 'ArrowRight' &&
+			start === len &&
+			end === len
+		) {
+			if ( this.moveTab( row, col, false ) ) {
 				event.preventDefault();
 			}
 		}
 	}
 
-	handleGridPaste(event) {
+	handleGridPaste( event ) {
 		const el = event.target;
-		if (!this.isGridCell(el)) {
+		if ( ! this.isGridCell( el ) ) {
 			return;
 		}
 		const clip = event.clipboardData || window.clipboardData;
-		if (!clip) {
+		if ( ! clip ) {
 			return;
 		}
-		const text = clip.getData('text/plain');
+		const text = clip.getData( 'text/plain' );
 		// Single-value paste (no tabs/newlines) falls through to native paste.
 		if (
 			text === '' ||
-			(text.indexOf('\t') === -1 &&
-				text.indexOf('\n') === -1 &&
-				text.indexOf('\r') === -1)
+			( text.indexOf( '\t' ) === -1 &&
+				text.indexOf( '\n' ) === -1 &&
+				text.indexOf( '\r' ) === -1 )
 		) {
 			return;
 		}
 		event.preventDefault();
 
-		const grid = this.parsePasteBlock(text);
-		if (!grid.length) {
+		const grid = this.parsePasteBlock( text );
+		if ( ! grid.length ) {
 			return;
 		}
-		const startRow = el.closest('.arge-repeater__row');
-		const startCol = this.cellColumnIndex(el);
-		if (!startRow || startCol < 0) {
+		const startRow = el.closest( '.arge-repeater__row' );
+		const startCol = this.cellColumnIndex( el );
+		if ( ! startRow || startCol < 0 ) {
 			return;
 		}
-		this.applyPaste(grid, startRow, startCol);
+		this.applyPaste( grid, startRow, startCol );
 	}
 
 	/**
@@ -740,12 +788,12 @@ class RepeaterController {
 	 * @param {string} text - Raw clipboard text.
 	 * @return {string[][]} Rows of cells.
 	 */
-	parsePasteBlock(text) {
-		const lines = text.split(/\r\n|\r|\n/);
-		while (lines.length && lines[lines.length - 1] === '') {
+	parsePasteBlock( text ) {
+		const lines = text.split( /\r\n|\r|\n/ );
+		while ( lines.length && lines[ lines.length - 1 ] === '' ) {
 			lines.pop();
 		}
-		return lines.map((line) => line.split('\t'));
+		return lines.map( ( line ) => line.split( '\t' ) );
 	}
 
 	/**
@@ -753,48 +801,48 @@ class RepeaterController {
 	 * creating rows up to Max (overflow ignored) and truncating cells past the
 	 * last column.
 	 *
-	 * @param {string[][]} grid     - Parsed paste block.
+	 * @param {string[][]}  grid     - Parsed paste block.
 	 * @param {HTMLElement} startRow - Row of the focused cell.
 	 * @param {number}      startCol - Column of the focused cell.
 	 */
-	applyPaste(grid, startRow, startCol) {
-		const colCount = this.rowFields(startRow).length;
-		const domRows = () => Array.from(this.rowsContainer.children);
-		const startIdx = domRows().indexOf(startRow);
-		if (startIdx < 0) {
+	applyPaste( grid, startRow, startCol ) {
+		const colCount = this.rowFields( startRow ).length;
+		const domRows = () => Array.from( this.rowsContainer.children );
+		const startIdx = domRows().indexOf( startRow );
+		if ( startIdx < 0 ) {
 			return;
 		}
 
-		for (let r = 0; r < grid.length; r++) {
-			let target = domRows()[startIdx + r];
-			if (!target) {
-				target = this.addRow(false); // Append; respects Max.
-				if (!target) {
+		for ( let r = 0; r < grid.length; r++ ) {
+			let target = domRows()[ startIdx + r ];
+			if ( ! target ) {
+				target = this.addRow( false ); // Append; respects Max.
+				if ( ! target ) {
 					break; // Hit Max — ignore remaining overflow rows.
 				}
 			}
-			const cells = grid[r];
-			const fields = this.rowFields(target);
-			for (let c = 0; c < cells.length; c++) {
+			const cells = grid[ r ];
+			const fields = this.rowFields( target );
+			for ( let c = 0; c < cells.length; c++ ) {
 				const targetCol = startCol + c;
-				if (targetCol >= colCount || targetCol >= fields.length) {
+				if ( targetCol >= colCount || targetCol >= fields.length ) {
 					break; // Truncate to the grid's columns.
 				}
-				const input = fields[targetCol].querySelector(
+				const input = fields[ targetCol ].querySelector(
 					'input, textarea, select'
 				);
-				if (!input) {
+				if ( ! input ) {
 					continue;
 				}
-				input.value = cells[c];
-				input.dispatchEvent(new Event('input', { bubbles: true }));
-				input.dispatchEvent(new Event('change', { bubbles: true }));
+				input.value = cells[ c ];
+				input.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+				input.dispatchEvent( new Event( 'change', { bubbles: true } ) );
 			}
 		}
 
 		this.updateIndices();
 		this.updateToolbar();
-		if (this.pageSize > 0 && !this.filterActive) {
+		if ( this.pageSize > 0 && ! this.filterActive ) {
 			this.renderPagination();
 		}
 	}
@@ -802,23 +850,25 @@ class RepeaterController {
 	// --- Admin-only visibility pagination (rows stay in the DOM and POST) ---
 
 	setupPagination() {
-		this.pager = this.root.querySelector('.arge-repeater__pager');
+		this.pager = this.root.querySelector( '.arge-repeater__pager' );
 		this.currentPage = 0;
-		if (this.pager) {
-			this.pager.addEventListener('click', (event) => {
-				const button = event.target.closest('button');
-				if (!button) {
+		if ( this.pager ) {
+			this.pager.addEventListener( 'click', ( event ) => {
+				const button = event.target.closest( 'button' );
+				if ( ! button ) {
 					return;
 				}
 				event.preventDefault();
-				if (button.classList.contains('arge-repeater__page-prev')) {
-					this.goToPage(this.currentPage - 1);
-				} else if (button.classList.contains('arge-repeater__page-next')) {
-					this.goToPage(this.currentPage + 1);
-				} else if (button.dataset.page !== undefined) {
-					this.goToPage(parseInt(button.dataset.page, 10));
+				if ( button.classList.contains( 'arge-repeater__page-prev' ) ) {
+					this.goToPage( this.currentPage - 1 );
+				} else if (
+					button.classList.contains( 'arge-repeater__page-next' )
+				) {
+					this.goToPage( this.currentPage + 1 );
+				} else if ( button.dataset.page !== undefined ) {
+					this.goToPage( parseInt( button.dataset.page, 10 ) );
 				}
-			});
+			} );
 		}
 		this.renderPagination();
 	}
@@ -827,18 +877,18 @@ class RepeaterController {
 	 * @return {number} Total pages for the current row count (min 1).
 	 */
 	pageCount() {
-		if (this.pageSize <= 0) {
+		if ( this.pageSize <= 0 ) {
 			return 1;
 		}
-		return Math.max(1, Math.ceil(this.getRowCount() / this.pageSize));
+		return Math.max( 1, Math.ceil( this.getRowCount() / this.pageSize ) );
 	}
 
 	/**
 	 * @param {number} page - Zero-based target page (clamped to range).
 	 */
-	goToPage(page) {
+	goToPage( page ) {
 		const last = this.pageCount() - 1;
-		this.currentPage = Math.min(Math.max(page, 0), last);
+		this.currentPage = Math.min( Math.max( page, 0 ), last );
 		this.applyPagination();
 		this.renderPagination();
 	}
@@ -848,23 +898,23 @@ class RepeaterController {
 	 * rows are left to the filter; nothing is removed from the DOM.
 	 */
 	applyPagination() {
-		if (this.pageSize <= 0 || this.filterActive) {
+		if ( this.pageSize <= 0 || this.filterActive ) {
 			return;
 		}
 		const from = this.currentPage * this.pageSize;
 		const to = from + this.pageSize;
 		let visibleIndex = 0;
-		Array.from(this.rowsContainer.children).forEach((row) => {
+		Array.from( this.rowsContainer.children ).forEach( ( row ) => {
 			if (
-				!row.classList ||
-				!row.classList.contains('arge-repeater__row')
+				! row.classList ||
+				! row.classList.contains( 'arge-repeater__row' )
 			) {
 				return;
 			}
 			const onPage = visibleIndex >= from && visibleIndex < to;
-			row.classList.toggle('is-paged-hidden', !onPage);
+			row.classList.toggle( 'is-paged-hidden', ! onPage );
 			visibleIndex++;
-		});
+		} );
 	}
 
 	/**
@@ -872,29 +922,30 @@ class RepeaterController {
 	 * current page. Clamps the page when the row count shrinks.
 	 */
 	renderPagination() {
-		if (!this.pager) {
+		if ( ! this.pager ) {
 			return;
 		}
-		if (this.filterActive) {
+		if ( this.filterActive ) {
 			this.pager.hidden = true;
 			return;
 		}
 
 		const pages = this.pageCount();
-		if (this.currentPage > pages - 1) {
+		if ( this.currentPage > pages - 1 ) {
 			this.currentPage = pages - 1;
 		}
 
 		this.pager.hidden = pages <= 1;
 		this.applyPagination();
 
-		if (pages <= 1) {
+		if ( pages <= 1 ) {
 			this.pager.replaceChildren();
 			return;
 		}
 
 		const strings =
-			(window.argeRepeaterAdmin && window.argeRepeaterAdmin.strings) || {};
+			( window.argeRepeaterAdmin && window.argeRepeaterAdmin.strings ) ||
+			{};
 		const prevLabel = strings.prevPage || 'Previous';
 		const nextLabel = strings.nextPage || 'Next';
 		const pageWord = strings.page || 'Page';
@@ -902,37 +953,39 @@ class RepeaterController {
 
 		this.pager.replaceChildren();
 
-		const prev = document.createElement('button');
+		const prev = document.createElement( 'button' );
 		prev.type = 'button';
 		prev.className = 'button arge-repeater__page-prev';
 		prev.textContent = prevLabel;
 		prev.disabled = this.currentPage <= 0;
 
-		const status = document.createElement('span');
+		const status = document.createElement( 'span' );
 		status.className = 'arge-repeater__page-status';
-		status.setAttribute('aria-live', 'polite');
-		status.textContent = `${pageWord} ${this.currentPage + 1} ${ofWord} ${pages}`;
+		status.setAttribute( 'aria-live', 'polite' );
+		status.textContent = `${ pageWord } ${
+			this.currentPage + 1
+		} ${ ofWord } ${ pages }`;
 
-		const next = document.createElement('button');
+		const next = document.createElement( 'button' );
 		next.type = 'button';
 		next.className = 'button arge-repeater__page-next';
 		next.textContent = nextLabel;
 		next.disabled = this.currentPage >= pages - 1;
 
-		this.pager.appendChild(prev);
-		this.pager.appendChild(status);
-		this.pager.appendChild(next);
+		this.pager.appendChild( prev );
+		this.pager.appendChild( status );
+		this.pager.appendChild( next );
 	}
 }
 
 function initRepeaters() {
-	document.querySelectorAll('.arge-repeater').forEach((repeater) => {
-		new RepeaterController(repeater);
-	});
+	document.querySelectorAll( '.arge-repeater' ).forEach( ( repeater ) => {
+		new RepeaterController( repeater );
+	} );
 }
 
-if (document.readyState === 'loading') {
-	document.addEventListener('DOMContentLoaded', initRepeaters);
+if ( document.readyState === 'loading' ) {
+	document.addEventListener( 'DOMContentLoaded', initRepeaters );
 } else {
 	initRepeaters();
 }

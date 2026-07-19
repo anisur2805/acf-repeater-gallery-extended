@@ -6,6 +6,7 @@
  * render (arge_render_gallery → GalleryRenderer) is the single source of truth;
  * here we only collect attributes and show a ServerSideRender preview.
  *
+ * @param {Object} wp The global `window.wp` object.
  * @see decisions/0008-gallery-block-editor-script-strategy.md
  */
 ( function ( wp ) {
@@ -13,80 +14,105 @@
 		return;
 	}
 
-	var el = wp.element.createElement;
-	var Fragment = wp.element.Fragment;
-	var __ = ( wp.i18n && wp.i18n.__ ) || function ( s ) {
-		return s;
-	};
-	var InspectorControls =
+	const el = wp.element.createElement;
+	const Fragment = wp.element.Fragment;
+	const __ =
+		( wp.i18n && wp.i18n.__ ) ||
+		function ( s ) {
+			return s;
+		};
+	const InspectorControls =
 		( wp.blockEditor && wp.blockEditor.InspectorControls ) ||
 		( wp.editor && wp.editor.InspectorControls );
-	var c = wp.components || {};
-	var ServerSideRender = wp.serverSideRender;
-	var TEXT_DOMAIN = 'acf-repeater-gallery-extended';
+	const c = wp.components || {};
+	const ServerSideRender = wp.serverSideRender;
 
 	function edit( props ) {
-		var a = props.attributes;
-		var set = props.setAttributes;
+		const a = props.attributes;
+		const set = props.setAttributes;
 
-		var panel = el(
+		const panel = el(
 			c.PanelBody,
-			{ title: __( 'Gallery settings', TEXT_DOMAIN ), initialOpen: true },
+			{
+				title: __(
+					'Gallery settings',
+					'acf-repeater-gallery-extended'
+				),
+				initialOpen: true,
+			},
 			el( c.TextControl, {
-				label: __( 'Gallery field name', TEXT_DOMAIN ),
+				label: __(
+					'Gallery field name',
+					'acf-repeater-gallery-extended'
+				),
 				help: __(
 					'The name of a Gallery (Extended) field on the current post.',
-					TEXT_DOMAIN
+					'acf-repeater-gallery-extended'
 				),
 				value: a.field || '',
-				onChange: function ( v ) {
+				onChange( v ) {
 					set( { field: v } );
 				},
 			} ),
 			el( c.RangeControl, {
-				label: __( 'Columns', TEXT_DOMAIN ),
+				label: __( 'Columns', 'acf-repeater-gallery-extended' ),
 				value: a.columns,
 				min: 1,
 				max: 6,
-				onChange: function ( v ) {
+				onChange( v ) {
 					set( { columns: v } );
 				},
 			} ),
 			el( c.ToggleControl, {
-				label: __( 'Enable lightbox', TEXT_DOMAIN ),
+				label: __( 'Enable lightbox', 'acf-repeater-gallery-extended' ),
 				checked: !! a.lightbox,
-				onChange: function ( v ) {
+				onChange( v ) {
 					set( { lightbox: v } );
 				},
 			} ),
 			el( c.SelectControl, {
-				label: __( 'Image size', TEXT_DOMAIN ),
+				label: __( 'Image size', 'acf-repeater-gallery-extended' ),
 				value: a.size,
 				options: [
-					{ label: __( 'Thumbnail', TEXT_DOMAIN ), value: 'thumbnail' },
-					{ label: __( 'Medium', TEXT_DOMAIN ), value: 'medium' },
-					{ label: __( 'Large', TEXT_DOMAIN ), value: 'large' },
-					{ label: __( 'Full', TEXT_DOMAIN ), value: 'full' },
+					{
+						label: __(
+							'Thumbnail',
+							'acf-repeater-gallery-extended'
+						),
+						value: 'thumbnail',
+					},
+					{
+						label: __( 'Medium', 'acf-repeater-gallery-extended' ),
+						value: 'medium',
+					},
+					{
+						label: __( 'Large', 'acf-repeater-gallery-extended' ),
+						value: 'large',
+					},
+					{
+						label: __( 'Full', 'acf-repeater-gallery-extended' ),
+						value: 'full',
+					},
 				],
-				onChange: function ( v ) {
+				onChange( v ) {
 					set( { size: v } );
 				},
 			} )
 		);
 
-		var preview;
+		let preview;
 		if ( ! a.field ) {
-			preview = el(
-				c.Placeholder || 'div',
-				{
-					icon: 'format-gallery',
-					label: __( 'ACF Gallery (Extended)', TEXT_DOMAIN ),
-					instructions: __(
-						'Enter a gallery field name in the block settings to preview it.',
-						TEXT_DOMAIN
-					),
-				}
-			);
+			preview = el( c.Placeholder || 'div', {
+				icon: 'format-gallery',
+				label: __(
+					'ACF Gallery (Extended)',
+					'acf-repeater-gallery-extended'
+				),
+				instructions: __(
+					'Enter a gallery field name in the block settings to preview it.',
+					'acf-repeater-gallery-extended'
+				),
+			} );
 		} else if ( ServerSideRender ) {
 			preview = el( ServerSideRender, {
 				block: 'arge/gallery',
@@ -96,7 +122,10 @@
 			preview = el(
 				'p',
 				null,
-				__( 'This gallery renders on the frontend.', TEXT_DOMAIN )
+				__(
+					'This gallery renders on the frontend.',
+					'acf-repeater-gallery-extended'
+				)
 			);
 		}
 
@@ -109,8 +138,8 @@
 	}
 
 	wp.blocks.registerBlockType( 'arge/gallery', {
-		edit: edit,
-		save: function () {
+		edit,
+		save() {
 			return null;
 		},
 	} );

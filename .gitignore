@@ -1,3 +1,12 @@
+# AI agent tooling (local only)
+/.agent/
+/.commandcode/
+/.mimocode/
+/ONE_PROMPT.md
+/AGENTS.md
+/openspec/
+.DS_Store
+
 /vendor/
 /node_modules/
 /build/

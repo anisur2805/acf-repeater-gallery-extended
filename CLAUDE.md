@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-WordPress plugin that adds `Repeater (Extended)` and `Gallery (Extended)` field types to ACF **free** (features normally in ACF Pro). PHP 8.1+, ACF ≥ 6.0. PSR-4: `ARGE\` → `src/`. Product spec lives in `PRD.md`; spec-change workflow in `openspec/`.
+WordPress plugin that adds `Repeater (Extended)` and `Gallery (Extended)` field types to ACF **free** (features normally in ACF Pro). PHP 8.1+, ACF ≥ 6.0. PSR-4: `ARGE\` → `src/`. Product spec lives in `PRD.md`. Roadmap/progress in `tasks.md`; decisions in `decisions/` (ADRs).
 
 ## Commands
 
